@@ -9,6 +9,11 @@ volta na tela. O professor pode escolher o IP, pode mandar o evento ele mesmo,
 pode olhar o DynamoDB por baixo. É isso que separa uma demonstração de um
 vídeo gravado.
 
+E tem um momento em que nem o IP é escolhido: a tela de login no alto da
+coluna da direita é uma aplicação de verdade. Errar a senha ali gera um
+incidente cuja origem é o endereço real de quem digitou. É o momento mais
+forte do roteiro — está em 5:00.
+
 ---
 
 ## Antes de o professor chegar (10 minutos antes)
@@ -39,11 +44,18 @@ Gaste esses quinze segundos agora, não depois:
 
 Espere o incidente aparecer no painel. Apareceu? As funções estão quentes.
 
+A Lambda de login também sobe contêiner na primeira vez, e ela faz 120 mil
+repetições de PBKDF2 por tentativa. Aqueça com um cadastro que você vai jogar
+fora — cadastre `teste` pela tela de login do painel e erre a senha uma vez.
+
 **3. Limpe o quadro.**
 
 ```powershell
 .\.venv\Scripts\python.exe tests\limpar.py
 ```
+
+Isto não apaga os usuários cadastrados, de propósito. Para a demonstração
+começar sem nenhum, `tests\limpar.py --com-usuarios`.
 
 **4. Arrume a tela.** Duas janelas, lado a lado:
 
@@ -130,10 +142,36 @@ Um evento só, e é o mais rápido de todos.
 > conhece. Um único evento, e já é médio — aqui não é a quantidade que conta,
 > é o que o evento é.
 
-### 5:00 — Conta comprometida `[6]`
+### 5:00 — A tela de login: conta comprometida, ao vivo `[6]`
 
-> Seis senhas erradas e depois um login **aceito**. Cada coisa dessas
-> isoladamente não diz muito; a sequência diz. É sempre alto.
+Aqui o roteiro sai do gerador. Até agora todo evento tinha uma origem
+inventada por quem mandou. Agora não: a tela de login no alto da coluna da
+direita é uma aplicação separada, com Lambda e tabela próprias, e cada
+tentativa feita nela manda um evento ao detector com o endereço real de quem
+clicou, informado pelo API Gateway.
+
+Faça na frente da turma, e vá narrando:
+
+1. Escreva um usuário e uma senha e clique em **cadastrar**.
+
+> Isto não é o CyberSentinel. É um sistema qualquer que quer ser vigiado por
+> ele — tem a própria tabela de usuários, e guarda a senha protegida por
+> PBKDF2. A senha nunca sai daqui: o evento que vai para o detector leva
+> usuário, rota e resultado, nunca a senha.
+
+2. Entre com o mesmo usuário e a senha **errada**, seis vezes, rápido.
+
+> Na terceira errada nasce o incidente baixo. Na quinta ele sobe para médio e
+> sai o alerta. E repare na origem: não é um IP que eu escolhi, é o meu.
+
+3. Entre com a senha **certa**.
+
+> E agora o alto: seis senhas erradas e depois um login **aceito**. Cada coisa
+> dessas isoladamente não diz muito; a sequência diz. É sempre alto.
+
+Se a digitação atrapalhar, a tecla `[6]` faz o mesmo caminho pelo gerador, em
+sete eventos de uma vez. Use como rede de segurança, não como primeira opção:
+o login à mão é o que convence.
 
 ### 6:00 — Falha na análise `[4]`
 
@@ -220,6 +258,13 @@ Aí é `falha 3` e esperar — o próprio console imprime o incidente quando a
 análise responde, e `alvo 203.0.113.99` troca o IP para o que o professor
 escolher. Os comandos `1` a `7` são os mesmos testes das teclas do painel.
 
+Melhor ainda: ofereça a **tela de login**.
+
+> O senhor cadastra um usuário e erra a senha. Eu não toco no teclado.
+
+Aí não há IP escolhido, nem evento montado: é uma tentativa de login que de
+fato falhou, e o incidente que aparece na tabela é consequência dela.
+
 Dois pontos para comentar aqui, porque são perguntas prováveis:
 
 * **Por que a resposta é 202 e não 200?** Porque a análise ainda não
@@ -251,6 +296,11 @@ Dois pontos para comentar aqui, porque são perguntas prováveis:
 **O painel está com a luz vermelha.** O LocalStack caiu ou ainda está
 subindo. `docker compose ps` mostra. Enquanto isso, **mostre pelo terminal** —
 o `curl` de `GET /incidents` prova a mesma coisa sem navegador.
+
+**O login responde, mas nada aparece na tabela.** Olhe a mensagem embaixo
+do cartão: se ela disser que o detector não recebeu, o login está de pé e o
+CyberSentinel não — e isso é de propósito, a aplicação não para de funcionar
+porque o vigia caiu. Veja a luz da barra de cima.
 
 **Disparei e não apareceu nada.** Conte até vinte antes de se preocupar. Se
 não vier, quase sempre é uma destas três:
@@ -284,7 +334,7 @@ Ele imprime um quadro com os seis testes, o esperado e o resultado.
 | 2:00 | força bruta — baixo, médio, alto na mesma linha | `2` |
 | 3:30 | o alto volume aparece sozinho | |
 | 4:30 | acesso suspeito | `7` |
-| 5:00 | conta comprometida | `6` |
+| 5:00 | **tela de login ao vivo** → conta comprometida (rede: `6`) | |
 | 6:00 | falha na análise → fila de erros | `4` |
 | 7:00 | repetição — um registro só | `5` |
 | 8:00 | mostrar DynamoDB, S3 e os relatórios | |

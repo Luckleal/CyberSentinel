@@ -2,7 +2,7 @@
 # API Gateway — a porta de entrada: POST /events e GET /incidents (slide 05).
 source /etc/localstack/init/ready.d/00-comum.sh
 
-passo "API Gateway: publicando POST /events e GET /incidents"
+passo "API Gateway: publicando /events, /incidents, /register e /login"
 
 # A tag _custom_id_ fixa o id da API. Sem ela o LocalStack sorteia um id novo
 # a cada "docker compose up" e a URL do painel mudaria toda vez.
@@ -60,14 +60,23 @@ criar_rota() {
 criar_rota events    POST    ingestao
 criar_rota incidents GET     consulta
 
+# A aplicacao vigiada. Ela nao e parte do detector: entra aqui como mais um
+# cliente da API, e avisa o CyberSentinel por POST /events como outro
+# qualquer. Trocar esta tela por um sistema de verdade nao mexeria em nada
+# do que esta acima.
+criar_rota register  POST    login
+criar_rota login     POST    login
+
 # O painel roda em outra porta (8080), entao o navegador faz a chamada de
 # verificacao (OPTIONS) antes do POST. As proprias Lambdas respondem a ela
 # com os cabecalhos de CORS.
 criar_rota events    OPTIONS ingestao
 criar_rota incidents OPTIONS consulta
+criar_rota register  OPTIONS login
+criar_rota login     OPTIONS login
 
 # Permissao para a API invocar as funcoes.
-for f in ingestao consulta; do
+for f in ingestao consulta login; do
   aws lambda add-permission \
     --function-name "$f" \
     --statement-id permite-apigateway \
@@ -92,4 +101,6 @@ echo "   Painel:     http://localhost:8080"
 echo "   API base:   ${BASE}"
 echo "   Enviar:     POST ${BASE}/events"
 echo "   Consultar:  GET  ${BASE}/incidents"
+echo "   Cadastrar:  POST ${BASE}/register"
+echo "   Entrar:     POST ${BASE}/login"
 echo "=============================================================="

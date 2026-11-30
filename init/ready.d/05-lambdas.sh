@@ -1,6 +1,7 @@
 #!/bin/bash
-# Lambda — as quatro funcoes do projeto (slide 03), cada uma com o seu papel
-# IAM de permissoes minimas (slide 14).
+# Lambda — as funcoes do projeto (slide 03), cada uma com o seu papel IAM de
+# permissoes minimas (slide 14). Quatro sao o CyberSentinel; a quinta, login,
+# e a aplicacao vigiada, e por isso nao enxerga nenhuma tabela do detector.
 source /etc/localstack/init/ready.d/00-comum.sh
 
 passo "IAM e Lambda: criando papeis e funcoes"
@@ -23,6 +24,7 @@ preparar_politica() {
     -e "s|__TABELA_INCIDENTES__|${TABELA_INCIDENTES}|g" \
     -e "s|__TABELA_CONTADORES__|${TABELA_CONTADORES}|g" \
     -e "s|__TABELA_PROCESSADOS__|${TABELA_PROCESSADOS}|g" \
+    -e "s|__TABELA_USUARIOS__|${TABELA_USUARIOS}|g" \
     "$origem" > "$destino"
   echo "$destino"
 }
@@ -96,12 +98,27 @@ cat > /tmp/env/consulta.json <<JSON
 {"Variables":{"TABELA_INCIDENTES":"${TABELA_INCIDENTES}"}}
 JSON
 
+# A funcao de login nao conhece nenhuma tabela do CyberSentinel: ela sabe o
+# endereco da API e so. O que ela manda, manda por POST /events, como qualquer
+# outro cliente faria.
+cat > /tmp/env/login.json <<JSON
+{"Variables":{
+  "TABELA_USUARIOS":"${TABELA_USUARIOS}",
+  "API_ID":"${API_ID}",
+  "API_STAGE":"${API_STAGE}"
+}}
+JSON
+
 # O timeout da analise (15 s) e menor que o VisibilityTimeout da fila (20 s),
 # senao a mesma mensagem seria entregue duas vezes em paralelo.
 criar_funcao ingestao    /tmp/env/ingestao.json    15 256
 criar_funcao analise     /tmp/env/analise.json     15 256
 criar_funcao notificador /tmp/env/notificador.json 15 192
 criar_funcao consulta    /tmp/env/consulta.json    15 256
+
+# A de login leva mais memoria porque o PBKDF2 da senha e proposital e
+# caro: no Lambda, mais memoria tambem significa mais CPU.
+criar_funcao login       /tmp/env/login.json       20 512
 
 # ------------------------------------------- fila-eventos -> Lambda de analise
 # batchSize=1: uma mensagem por invocacao. Com lote maior, um unico evento com

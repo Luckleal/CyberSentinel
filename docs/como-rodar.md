@@ -93,6 +93,12 @@ só para de mostrar os registros.
 | API | `http://localhost:4566/restapis/cyber01/prod/_user_request_` |
 | LocalStack | `http://localhost:4566` |
 
+Na API há quatro rotas. Duas são o detector — `POST /events`, por onde os
+eventos entram, e `GET /incidents`, que o painel lê. As outras duas,
+`POST /register` e `POST /login`, são da **aplicação vigiada**: a tela de login
+que fica no alto da coluna direita do painel. Ela não é o CyberSentinel; é um
+cliente dele, como qualquer outro sistema que quisesse ser vigiado.
+
 Vale entender uma escolha aqui: **não existe volume de dados**. No LocalStack
 gratuito os dados somem quando o contêiner reinicia, e é a pasta
 `init/ready.d/` que recria fila, tabelas, funções e rotas a cada `up`. Isso é
@@ -222,9 +228,9 @@ analisados. Não é lentidão do sistema — é isolamento por evento.
 
 ---
 
-## 6. Mandar eventos: os quatro caminhos
+## 6. Mandar eventos: os cinco caminhos
 
-Os quatro passam pela **mesma API**. Nenhum escreve direto na fila ou na
+Os cinco passam pela **mesma API**. Nenhum escreve direto na fila ou na
 tabela — se escrevesse, não estaria testando o sistema, estaria fingindo o
 resultado.
 
@@ -338,6 +344,45 @@ Opções: `--alvo 203.0.113.9` começa com outra origem, `--espera 60` dá mais
 tempo à análise antes de devolver o prompt, `--api` aponta para outro
 endereço, `--sem-cor` tira as cores.
 
+### e) Pela tela de login
+
+Os quatro caminhos acima inventam a origem do evento: quem manda escolhe o IP
+que quer. Este não. No alto da coluna da direita do painel há um cartão de
+login — uma aplicação de verdade, com Lambda e tabela próprias — e cada
+tentativa feita ali vira um evento cuja origem é o endereço real de quem
+clicou, informado pelo API Gateway.
+
+1. Escreva um usuário (3 letras ou mais) e uma senha (4 ou mais) e clique em
+   **cadastrar**. A resposta é `201`; o mesmo nome de novo dá `409`.
+2. Entre com o mesmo usuário e a senha **errada**, cinco ou seis vezes. Cada
+   erro manda um `login_falho`.
+3. Entre com a senha certa. Isso manda um `login_ok`.
+
+Na terceira senha errada nasce um incidente `baixo`, na quinta ele sobe para
+`medio` e gera alerta, e o acerto depois dos erros abre o `alto` de **conta
+comprometida**. Tudo na tabela ao lado, enquanto a turma assiste.
+
+Pela linha de comando é a mesma coisa:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:4566/restapis/cyber01/prod/_user_request_/register" -ContentType "application/json" -Body '{"usuario":"lucas","senha":"senha123"}'
+```
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:4566/restapis/cyber01/prod/_user_request_/login" -ContentType "application/json" -Body '{"usuario":"lucas","senha":"errada"}'
+```
+
+A senha errada devolve `401` com `{"entrou": false, "erro": "usuário ou senha
+incorretos"}` — **a mesma resposta** que um usuário que não existe, de
+propósito: respostas diferentes contariam a quem tenta adivinhar quais nomes
+são válidos. O campo `vigiado` diz se o evento chegou a ser entregue ao
+detector; quando ele está fora do ar, o login continua respondendo normalmente.
+
+A senha nunca sai da aplicação: é guardada protegida por PBKDF2-SHA256 com
+120 mil repetições e um sal por usuário, e o evento mandado ao detector leva
+usuário, rota e resultado — nunca a senha. O porquê de cada uma dessas
+escolhas está em [`arquitetura.md`](arquitetura.md), seções 2.5 e 4.5.
+
 ---
 
 ## 7. Ler o resultado
@@ -447,9 +492,17 @@ Antes de demonstrar, para começar com a tela em branco:
 .\.venv\Scripts\python.exe tests\limpar.py
 ```
 
-Esvazia as filas e apaga as três tabelas **sem derrubar o ambiente** — um
-`docker compose restart` refaria tudo, mas leva um minuto e perde o
-aquecimento das funções.
+Esvazia as filas e apaga as tabelas de incidentes, contadores e eventos
+processados **sem derrubar o ambiente** — um `docker compose restart` refaria
+tudo, mas leva um minuto e perde o aquecimento das funções.
+
+Os usuários cadastrados na tela de login **não** são apagados: limpar o quadro
+no meio da apresentação não deveria derrubar o login que você acabou de criar.
+Para zerar isso também:
+
+```powershell
+.\.venv\Scripts\python.exe tests\limpar.py --com-usuarios
+```
 
 Para gravar um GIF do painel recebendo os eventos (é assim que o
 `docs/painel.gif` foi feito):

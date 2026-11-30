@@ -134,6 +134,11 @@ main {
   overflow-y: auto;
 }
 
+/* Quem rola aqui é a lateral inteira, não um pedaço dela. Sem isto, o
+   flex encolhe os filhos quando a coluna fica curta e um aviso de três
+   linhas invade o título seguinte. */
+.lateral > * { flex: 0 0 auto; }
+
 h2 {
   display: flex;
   align-items: baseline;
@@ -277,6 +282,43 @@ tr.nova > td { animation: chegou 1.4s ease-out; }
   from { background: rgba(79, 140, 201, .22); }
   to   { background: transparent; }
 }
+
+/* ==================================================================== login */
+/* A aplicação vigiada. Fica na lateral de propósito: é uma coisa pequena ao
+   lado do detector, não parte dele. Os campos são maiores que os demais da
+   tela porque alguém vai digitar neles depressa, várias vezes seguidas. */
+.login { display: grid; gap: calc(var(--linha) / 4); }
+
+.login input {
+  width: 100%;
+  height: calc(var(--linha) * 1.4);
+  padding: 0 1ch;
+  background: var(--fundo-3);
+  color: var(--texto);
+  border: var(--fio) solid var(--borda-forte);
+  font: inherit;
+  line-height: calc(var(--linha) * 1.4);
+}
+.login input:focus { outline: none; border-color: var(--foco); }
+.login input::placeholder { color: var(--apagado); }
+
+.login-acoes { display: grid; grid-template-columns: 1fr 1fr; gap: 1ch; }
+.login-acoes button {
+  padding: calc(var(--linha) / 4) 1ch;
+  background: transparent;
+  color: var(--texto);
+  border: var(--fio) solid var(--borda-forte);
+  font: inherit;
+  cursor: pointer;
+}
+.login-acoes button:hover:not(:disabled),
+.login-acoes button:focus-visible {
+  background: var(--fundo-3);
+  border-color: var(--foco);
+  outline: none;
+}
+.login-acoes button:disabled { color: var(--apagado); cursor: progress; }
+#botao-entrar { border-left: 2px solid var(--foco); }
 
 /* ============================================================ plano de testes */
 .testes { list-style: none; margin: 0; padding: 0; }

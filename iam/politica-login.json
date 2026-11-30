@@ -1,0 +1,24 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LerEGravarUsuarios",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem"
+      ],
+      "Resource": "arn:aws:dynamodb:__REGIAO__:__CONTA__:table/__TABELA_USUARIOS__"
+    },
+    {
+      "Sid": "Registros",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:__REGIAO__:__CONTA__:log-group:/aws/lambda/*"
+    }
+  ]
+}

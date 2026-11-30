@@ -3,10 +3,14 @@
 **Detecção de ameaças em uma AWS emulada pelo LocalStack**
 Computação em Nuvem · 2026/2 — Jonas Gabriel · Lucas Leal · Igor Gabriel
 
-Eventos entram, alertas saem. Um gerador cria acessos normais e ataques falsos;
-quatro regras medem o risco de cada origem dentro de uma janela de um minuto;
-risco médio ou alto vira um incidente gravado e um alerta enviado; um painel
-mostra o resultado.
+Eventos entram, alertas saem. Quatro regras medem o risco de cada origem
+dentro de uma janela de um minuto; risco médio ou alto vira um incidente
+gravado e um alerta enviado; um painel mostra o resultado.
+
+Os eventos vêm de dois lugares: de um gerador, que cria acessos normais e
+ataques falsos, e de uma **tela de login de verdade** — uma aplicação própria,
+com a sua tabela de usuários, que avisa o CyberSentinel a cada tentativa. Errar
+a senha nessa tela abre um incidente de verdade, na frente de quem assiste.
 
 Todos os serviços são da AWS (API Gateway, Lambda, S3, SQS, SNS, DynamoDB,
 IAM), emulados pelo LocalStack em `localhost:4566`.
@@ -77,10 +81,29 @@ Tipos de evento aceitos: `login_falho`, `login_ok`, `requisicao`,
 
 ## Testar
 
-Quatro caminhos, todos passando pela mesma API — nenhum escreve direto na
+Cinco caminhos, todos passando pela mesma API — nenhum escreve direto na
 fila ou na tabela.
 
-### 1. Pelo painel
+### 1. Pela tela de login
+
+No alto da coluna da direita do painel há um cartão de login. Ele não é o
+CyberSentinel: é a aplicação que ele vigia, com Lambda e tabela próprias.
+
+1. Escreva um usuário e uma senha e clique em **cadastrar**.
+2. Entre com o mesmo usuário e a **senha errada**, cinco ou seis vezes.
+3. Entre com a senha certa.
+
+A cada tentativa a aplicação manda um evento (`login_ok` ou `login_falho`)
+para a API do detector. Na terceira senha errada nasce um incidente `baixo`,
+na quinta ele sobe para `medio` com alerta, e o acerto depois dos erros abre o
+`alto` de **conta comprometida** — tudo na tabela ao lado, ao vivo.
+
+É o teste mais convincente dos cinco, porque a origem do evento não é
+inventada: é o endereço real de quem clicou, informado pelo API Gateway.
+A senha nunca sai da aplicação — só é guardada protegida por PBKDF2, e o
+evento mandado ao detector leva usuário, rota e resultado, nunca a senha.
+
+### 2. Pelo painel
 
 <http://localhost:8080> tem um botão para cada teste do plano, com o resultado
 esperado escrito no próprio botão — ou as teclas `1` a `7`, que disparam o
@@ -89,7 +112,7 @@ sozinha. Clicar numa linha abre o detalhe do incidente, e a faixa acima da
 tabela mostra os últimos 30 minutos, um bloco por minuto, pintado pelo pior
 nível daquele minuto.
 
-### 2. Pelo console
+### 3. Pelo console
 
 ```powershell
 .\.venv\Scripts\python.exe tests\console.py
@@ -113,7 +136,7 @@ campo, `incidentes` e `ver` leem o resultado, `filas` e `limpar` cuidam do
 ambiente. `ajuda` lista tudo; a tabela completa está em
 [`docs/como-rodar.md`](docs/como-rodar.md#d-pelo-console).
 
-### 3. Pelo gerador de tráfego
+### 4. Pelo gerador de tráfego
 
 ```powershell
 .\.venv\Scripts\python.exe tests\gerador.py --perfil forca-bruta
@@ -124,7 +147,7 @@ ambiente. `ajuda` lista tudo; a tabela completa está em
 Perfis: `normal`, `forca-bruta`, `alto-volume`, `conta-comprometida`,
 `acesso-suspeito`, `defeito`, `repetido`, `ruido`.
 
-### 4. Pelo plano de testes automatizado
+### 5. Pelo plano de testes automatizado
 
 ```powershell
 .\.venv\Scripts\python.exe tests\run_tests.py
@@ -140,16 +163,21 @@ de a mensagem cair na fila de erros.
 .\.venv\Scripts\python.exe tests\run_tests.py --rapido        # teste 3 em lotes
 ```
 
-### 5. Limpando o quadro entre uma coisa e outra
+### 6. Limpando o quadro entre uma coisa e outra
 
 ```powershell
 .\.venv\Scripts\python.exe tests\limpar.py
 ```
 
-Esvazia as filas e apaga as três tabelas sem derrubar o ambiente, para a
-demonstração começar com a tela em branco. **Rode isto antes do plano de
-testes e antes de apresentar**: a fila entrega uma mensagem por segundo, e
-uma rodada de alto volume deixa centenas esperando atrás dela.
+Esvazia as filas e apaga as tabelas de incidentes, contadores e eventos
+processados sem derrubar o ambiente, para a demonstração começar com a tela em
+branco. **Rode isto antes do plano de testes e antes de apresentar**: a fila
+entrega uma mensagem por segundo, e uma rodada de alto volume deixa centenas
+esperando atrás dela.
+
+Os usuários cadastrados na tela de login ficam de pé — limpar o quadro no meio
+da apresentação não derruba o login que você acabou de criar. Para zerar isso
+também, `--com-usuarios`.
 
 Para gravar um GIF do painel recebendo os eventos — foi assim que o de cima
 foi feito:
@@ -205,17 +233,18 @@ init/ready.d/             o que é criado quando o ambiente sobe
   01-s3.sh                  bucket privado, criptografado, versionado
   02-sqs.sh                 fila de eventos, fila de alertas e a fila de erros
   03-sns.sh                 tópico de alertas
-  04-dynamodb.sh            as três tabelas, o índice por_data e os TTLs
-  05-lambdas.sh             papéis IAM e as quatro funções
-  06-apigw.sh               POST /events e GET /incidents
+  04-dynamodb.sh            as quatro tabelas, o índice por_data e os TTLs
+  05-lambdas.sh             papéis IAM e as cinco funções
+  06-apigw.sh               /events, /incidents, /register e /login
 
 iam/                      uma política de permissões mínimas por função
 lambdas/
-  comum.py                  o que as quatro funções compartilham
+  comum.py                  o que as funções compartilham
   ingestao/                 guarda no S3, enfileira, responde 202
   analise/                  conta, decide o risco, grava, alerta
   notificador/              recebe o alerta e guarda o relatório
   consulta/                 devolve os incidentes para o painel
+  login/                    a aplicação vigiada: cadastro e login
 painel/                   a tela (HTML, CSS e JS; servida pelo Nginx)
 tests/
   apoio.py                  montagem e envio de eventos, leitura do resultado
@@ -239,6 +268,9 @@ Tudo contado **por origem, dentro de um minuto**:
 | Alto volume | requisições | — | 100 | 200 |
 | Conta comprometida | login certo depois de 5 senhas erradas | — | — | sempre |
 | Acesso suspeito | rota de admin, origem desconhecida | — | sempre | — |
+
+A tela de login do painel alimenta exatamente essas mesmas regras: errar a
+senha lá conta como senha errada aqui.
 
 Médio e alto geram alerta; baixo só fica registrado. Um incidente por
 origem + regra + minuto, com o nível subindo no lugar — e **um alerta só por

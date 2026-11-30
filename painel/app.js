@@ -195,11 +195,7 @@
         "a analise e assincrona: a tabela se atualiza sozinha.",
         "feito"
       );
-      // Consistencia eventual: o incidente aparece um pouco depois. Algumas
-      // releituras em sequencia, sem travar a tela.
-      [1200, 3000, 6000, 10000, 16000, 24000].forEach(function (ms) {
-        setTimeout(buscar, ms);
-      });
+      reler();
     }).catch(function (erro) {
       dizer("nao deu para enviar: " + erro.message, "erro");
     }).then(function () {
@@ -226,7 +222,126 @@
     }
   });
 
+  // -------------------------------------------------------------------- login
+  // A aplicacao vigiada. Nada aqui conhece as regras de deteccao: a tela manda
+  // usuario e senha para POST /login, e quem avisa o CyberSentinel e a Lambda
+  // de login, do outro lado. E essa a diferenca entre esta caixa e os botoes
+  // acima: ali o navegador inventa o ataque, aqui alguem erra uma senha de
+  // verdade e o evento nasce da tentativa que de fato falhou.
+  var formLogin = document.getElementById("form-login");
+  var campoUsuario = document.getElementById("login-usuario");
+  var campoSenha = document.getElementById("login-senha");
+  var botaoEntrar = document.getElementById("botao-entrar");
+  var botaoCadastrar = document.getElementById("botao-cadastrar");
+  var avisoLogin = document.getElementById("login-aviso");
+
+  // Quantas senhas erradas seguidas, so para a mensagem na tela saber o que
+  // dizer. A contagem que vale e a da Lambda de analise, no DynamoDB.
+  var erradas = 0;
+
+  function dizerLogin(texto, classe) {
+    avisoLogin.textContent = texto;
+    avisoLogin.className = "saida" + (classe ? " " + classe : "");
+  }
+
+  function pedir(rota, dados) {
+    return fetch(base() + rota, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(dados)
+    }).then(function (r) {
+      return r.json().then(function (corpo) {
+        return { codigo: r.status, corpo: corpo || {} };
+      });
+    });
+  }
+
+  function tentar(rota) {
+    var usuario = campoUsuario.value.trim().toLowerCase();
+    var senha = campoSenha.value;
+    if (!usuario || !senha) {
+      dizerLogin("informe usuario e senha.", "erro");
+      return;
+    }
+
+    botaoEntrar.disabled = true;
+    botaoCadastrar.disabled = true;
+    dizerLogin(rota === "/register" ? "cadastrando..." : "conferindo a senha...");
+
+    pedir(rota, { usuario: usuario, senha: senha }).then(function (r) {
+      if (rota === "/register") {
+        if (r.codigo === 201) {
+          erradas = 0;
+          dizerLogin(
+            "usuario " + usuario + " cadastrado.\n" +
+            "a senha foi guardada como PBKDF2, nao como texto.\n" +
+            "agora erre a senha tres vezes e olhe a tabela.",
+            "feito"
+          );
+        } else {
+          dizerLogin(r.corpo.erro || ("a API respondeu " + r.codigo), "erro");
+        }
+      } else if (r.codigo === 200) {
+        if (erradas >= 5) {
+          dizerLogin(
+            "entrou — depois de " + erradas + " senhas erradas.\n" +
+            "isso e exatamente conta comprometida: um login aceito no fim\n" +
+            "de uma sequencia de erros. olhe a tabela: incidente alto.",
+            "feito"
+          );
+        } else {
+          dizerLogin(
+            "entrou. saiu um evento login_ok daqui.\n" +
+            "sem senhas erradas antes, nada acende — e esta certo assim.",
+            "feito"
+          );
+        }
+        erradas = 0;
+      } else if (r.codigo === 401) {
+        erradas += 1;
+        dizerLogin(
+          "senha incorreta (" + erradas + ").\n" +
+          "saiu um login_falho de " + (r.corpo.origem || "?") + ".\n" +
+          (erradas < 3
+            ? "com tres o incidente aparece ao lado."
+            : "olhe a tabela."),
+          "erro"
+        );
+      } else {
+        dizerLogin(r.corpo.erro || ("a API respondeu " + r.codigo), "erro");
+      }
+
+      // A senha some e o foco volta para ela: sao seis tentativas para
+      // demonstrar a conta comprometida, e elas precisam caber num minuto.
+      campoSenha.value = "";
+      campoSenha.focus();
+      reler();
+    }).catch(function (erro) {
+      dizerLogin("nao deu para falar com a API: " + erro.message, "erro");
+    }).then(function () {
+      botaoEntrar.disabled = false;
+      botaoCadastrar.disabled = false;
+    });
+  }
+
+  formLogin.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    tentar("/login");
+  });
+  botaoCadastrar.addEventListener("click", function () { tentar("/register"); });
+
+  // Trocar de usuario zera a contagem da mensagem.
+  campoUsuario.addEventListener("input", function () { erradas = 0; });
+
   // ------------------------------------------------------------------ leitura
+  // Consistencia eventual: o incidente aparece um pouco depois do envio.
+  // Algumas releituras em sequencia, sem travar a tela.
+  function reler() {
+    [1200, 3000, 6000, 10000, 16000, 24000].forEach(function (ms) {
+      setTimeout(buscar, ms);
+    });
+  }
+
   var corpo = document.getElementById("corpo");
   var luz = document.getElementById("luz");
   var estado = document.getElementById("estado-texto");

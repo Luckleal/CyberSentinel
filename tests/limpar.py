@@ -9,6 +9,7 @@ Exemplos:
 
     python tests/limpar.py
     python tests/limpar.py --so-tabelas
+    python tests/limpar.py --com-usuarios
 
 Isto apaga dados do LocalStack, que é um ambiente descartável. Nada aqui
 toca numa conta de verdade da AWS: o endereço é sempre `localhost:4566`.
@@ -25,6 +26,10 @@ TABELAS = (
     apoio.TABELA_CONTADORES,
     apoio.TABELA_PROCESSADOS,
 )
+
+# A tabela de usuários fica de fora por omissão. Limpar o quadro no meio da
+# apresentação não deveria apagar o usuário que acabou de ser cadastrado na
+# tela de login — quem quiser zerar isso também pede `--com-usuarios`.
 FILAS = (apoio.FILA_EVENTOS, apoio.FILA_ALERTAS, apoio.FILA_ERROS)
 
 
@@ -84,8 +89,8 @@ def esvaziar_filas(limite=75.0, quieto=False):
     return tiradas
 
 
-def limpar_tabelas(quieto=False):
-    """Apaga tudo das três tabelas, item a item.
+def limpar_tabelas(quieto=False, usuarios=False):
+    """Apaga tudo das tabelas, item a item.
 
     Não existe TRUNCATE no DynamoDB: ou se apaga a tabela e se cria de novo,
     ou se varre e apaga. Como são tabelas de demonstração, varrer é suficiente
@@ -93,7 +98,8 @@ def limpar_tabelas(quieto=False):
     """
     dynamo = apoio.cliente("dynamodb")
     total = 0
-    for tabela in TABELAS:
+    alvos = TABELAS + ((apoio.TABELA_USUARIOS,) if usuarios else ())
+    for tabela in alvos:
         chaves = [
             k["AttributeName"]
             for k in dynamo.describe_table(TableName=tabela)["Table"]["KeySchema"]
@@ -116,7 +122,7 @@ def limpar_tabelas(quieto=False):
     return total
 
 
-def limpar(filas=True, tabelas=True, quieto=False):
+def limpar(filas=True, tabelas=True, quieto=False, usuarios=False):
     """A ordem importa: primeiro as filas, depois as tabelas.
 
     Ao contrário, a análise ainda estaria processando o que estava na fila e
@@ -125,7 +131,7 @@ def limpar(filas=True, tabelas=True, quieto=False):
     if filas:
         esvaziar_filas(quieto=quieto)
     if tabelas:
-        limpar_tabelas(quieto=quieto)
+        limpar_tabelas(quieto=quieto, usuarios=usuarios)
 
 
 def main(argv=None):
@@ -134,10 +140,19 @@ def main(argv=None):
     )
     p.add_argument("--so-filas", action="store_true", help="não mexer nas tabelas")
     p.add_argument("--so-tabelas", action="store_true", help="não mexer nas filas")
+    p.add_argument(
+        "--com-usuarios",
+        action="store_true",
+        help="apagar também os usuários cadastrados na tela de login",
+    )
     a = p.parse_args(argv)
 
     print("limpando o quadro (%s)" % apoio.ENDPOINT)
-    limpar(filas=not a.so_tabelas, tabelas=not a.so_filas)
+    limpar(
+        filas=not a.so_tabelas,
+        tabelas=not a.so_filas,
+        usuarios=a.com_usuarios,
+    )
     print("pronto.")
     return 0
 

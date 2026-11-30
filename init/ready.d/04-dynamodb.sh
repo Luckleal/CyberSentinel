@@ -3,7 +3,7 @@
 # tempo de milissegundos (slide 06).
 source /etc/localstack/init/ready.d/00-comum.sh
 
-passo "DynamoDB: criando ${TABELA_INCIDENTES}, ${TABELA_CONTADORES} e ${TABELA_PROCESSADOS}"
+passo "DynamoDB: criando ${TABELA_INCIDENTES}, ${TABELA_CONTADORES}, ${TABELA_PROCESSADOS} e ${TABELA_USUARIOS}"
 
 # ---------------------------------------------------------------- Incidentes
 # Chave: origem#regra#minuto.
@@ -55,7 +55,20 @@ aws dynamodb create-table \
   --billing-mode PAY_PER_REQUEST \
   >/dev/null
 
-for t in "$TABELA_INCIDENTES" "$TABELA_CONTADORES" "$TABELA_PROCESSADOS"; do
+# ------------------------------------------------------------------ Usuarios
+# Os usuários da tela de login — a aplicação que o CyberSentinel vigia.
+# Chave: o nome do usuário. O campo "senha" NÃO guarda a senha: guarda o
+# PBKDF2 dela com um sal aleatório, de onde não se volta ao original.
+# Sem TTL: usuário cadastrado fica até o ambiente ser derrubado.
+aws dynamodb create-table \
+  --table-name "$TABELA_USUARIOS" \
+  --attribute-definitions AttributeName=usuario,AttributeType=S \
+  --key-schema AttributeName=usuario,KeyType=HASH \
+  --billing-mode PAY_PER_REQUEST \
+  >/dev/null
+
+for t in "$TABELA_INCIDENTES" "$TABELA_CONTADORES" "$TABELA_PROCESSADOS" \
+         "$TABELA_USUARIOS"; do
   aws dynamodb wait table-exists --table-name "$t"
 done
 
@@ -71,3 +84,4 @@ done
 echo "  ${TABELA_INCIDENTES}  (chave incidente_id, índice por_data)"
 echo "  ${TABELA_CONTADORES}   (chave chave, soma atômica, TTL)"
 echo "  ${TABELA_PROCESSADOS}  (chave event_id, idempotência, TTL)"
+echo "  ${TABELA_USUARIOS}       (chave usuario, senha protegida por PBKDF2)"

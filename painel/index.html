@@ -78,6 +78,27 @@
 
   <!-- ------------------------------------------------------------ rail -->
   <aside class="bloco lateral">
+
+    <!-- A única parte desta tela que NÃO é o CyberSentinel. É uma aplicação
+         comum, com a sua própria Lambda e a sua própria tabela de usuários.
+         Ela não escreve nada no detector: manda um evento pela API, como um
+         cliente qualquer. Por isso errar a senha aqui vale como ataque de
+         verdade — o evento não nasce no navegador, nasce de uma tentativa
+         de login que de fato falhou. -->
+    <h2>login <span class="dim">a aplicação vigiada</span></h2>
+
+    <form class="login" id="form-login" autocomplete="off">
+      <input id="login-usuario" placeholder="usuário" spellcheck="false"
+             autocomplete="off" maxlength="32">
+      <input id="login-senha" type="password" placeholder="senha"
+             autocomplete="new-password" maxlength="64">
+      <div class="login-acoes">
+        <button type="submit" id="botao-entrar">entrar</button>
+        <button type="button" id="botao-cadastrar">cadastrar</button>
+      </div>
+    </form>
+    <pre class="saida" id="login-aviso" role="status">cadastre um usuário, depois erre a senha. o incidente nasce daí.</pre>
+
     <h2>plano de testes <span class="dim">slide 15</span></h2>
 
     <ul class="testes">

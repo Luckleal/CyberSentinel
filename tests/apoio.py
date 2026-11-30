@@ -31,6 +31,7 @@ BUCKET = os.environ.get("BUCKET", "cybersentinel-eventos")
 TABELA_INCIDENTES = os.environ.get("TABELA_INCIDENTES", "Incidentes")
 TABELA_CONTADORES = os.environ.get("TABELA_CONTADORES", "Contadores")
 TABELA_PROCESSADOS = os.environ.get("TABELA_PROCESSADOS", "EventosProcessados")
+TABELA_USUARIOS = os.environ.get("TABELA_USUARIOS", "Usuarios")
 
 # Origens que o sistema já conhece — as mesmas do .env.
 CONHECIDAS = ["10.0.0.1", "10.0.0.2", "192.168.0.10"]

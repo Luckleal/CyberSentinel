@@ -123,8 +123,8 @@ consistência eventual, e é de propósito.
 
 | Serviço | O que é | No projeto |
 |---------|---------|------------|
-| **API Gateway** | porta de entrada HTTP | `POST /events` e `GET /incidents` |
-| **Lambda** | funções sem servidor | quatro funções: ingestão, análise, notificador, consulta |
+| **API Gateway** | porta de entrada HTTP | `POST /events`, `GET /incidents` e, para a aplicação vigiada, `POST /register` e `POST /login` |
+| **Lambda** | funções sem servidor | quatro funções no detector — ingestão, análise, notificador, consulta — e uma quinta, `login`, que é a aplicação vigiada, não parte dele |
 | **S3** | armazenamento de objetos | cada evento bruto e cada relatório de alerta |
 | **SQS** | fila de mensagens | `fila-eventos`, `fila-alertas` e a fila de erros |
 | **SNS** | avisos (publicar/assinar) | tópico `alertas`, com dois assinantes |
@@ -145,6 +145,54 @@ A ingestão é **permissiva** de propósito: aceita o evento como ele vem. A
 análise é **rigorosa**: um evento com defeito levanta exceção. Essa divisão é o
 que faz o teste 4 funcionar de verdade — se a ingestão recusasse o evento com
 defeito, ele nunca chegaria à fila e nunca cairia na fila de erros.
+
+### 2.5 A aplicação vigiada
+
+As quatro funções acima são o CyberSentinel. Existe ainda uma quinta, `login`,
+que **não faz parte dele**: é uma aplicação comum — cadastro e autenticação —
+colocada ali para que os eventos tenham uma procedência real.
+
+| Função | Disparada por | Timeout | O que faz |
+|--------|---------------|---------|-----------|
+| `login` | API Gateway (`POST /register`, `POST /login`) | 20 s | cadastra o usuário, confere a senha e avisa o CyberSentinel por `POST /events` |
+
+```
+      alguém erra a senha
+              │
+              ▼
+      ┌───────────────┐   confere   ┌──────────┐
+      │ Lambda login  │────────────►│ Usuarios │
+      └───────┬───────┘             └──────────┘
+              │ POST /events  (login_falho, origem, usuário — nunca a senha)
+              ▼
+         o resto do sistema, sem saber que existe um login
+```
+
+O ponto não é o login em si: é que ele conversa com o detector **pela API
+pública**, como qualquer cliente. Disso decorrem três coisas que valem para
+um sistema de verdade:
+
+* **O detector não conhece a aplicação.** Trocar esta tela por um sistema
+  real não exigiria mudar uma linha das outras quatro funções. Qualquer
+  programa que saiba fazer um `POST` vira um produtor de eventos.
+* **A aplicação não conhece o detector.** Ela não lê tabela nem escreve em
+  fila; o papel IAM de `login` dá acesso **somente** à tabela `Usuarios`. Se
+  essa função for comprometida, o atacante não alcança os incidentes.
+* **A telemetria é melhor esforço.** Se o CyberSentinel estiver fora do ar, o
+  login continua autenticando e apenas registra que não conseguiu avisar. Um
+  sistema de segurança que derruba a aplicação quando ele mesmo cai causa
+  mais dano do que previne.
+
+Duas decisões de segurança dentro da própria função:
+
+* **A senha nunca entra no evento.** Vão o tipo, a origem e o nome do
+  usuário. Um registro central que carregasse senhas seria, ele próprio, o
+  vazamento que deveria detectar.
+* **A senha não é guardada.** Fica o PBKDF2-HMAC-SHA256 dela, com 120 mil
+  repetições e um sal aleatório por usuário, comparado com `compare_digest`
+  para que o tempo da resposta não entregue quanto a senha acertou. Usuário
+  inexistente e senha errada devolvem a **mesma** resposta, para que ninguém
+  descubra quais nomes existem antes de começar a chutar.
 
 ---
 
@@ -214,7 +262,33 @@ Parâmetros: `limite` (padrão 50, máximo 200), `nivel`, `origem`, `regra`,
 }
 ```
 
-As duas rotas também aceitam `OPTIONS` e devolvem os cabeçalhos de CORS: o
+### 3.3 `POST /register` e `POST /login` — a aplicação vigiada
+
+Estas duas rotas **não são do CyberSentinel**. São da aplicação que ele
+vigia, e estão na mesma API só porque é o mesmo ambiente.
+
+```json
+{ "usuario": "lucas", "senha": "senha123" }
+```
+
+| Rota | Resposta | Quando |
+|------|----------|--------|
+| `POST /register` | `201 {"usuario": "...", "criado": true}` | cadastrado |
+| | `409 {"erro": "esse usuário já existe"}` | nome ocupado |
+| | `400` | usuário com menos de 3 letras ou senha com menos de 4 |
+| `POST /login` | `200 {"entrou": true, "origem": "...", "vigiado": true}` | senha certa |
+| | `401 {"entrou": false, "erro": "usuário ou senha incorretos"}` | senha errada **ou usuário inexistente** |
+
+O campo `vigiado` diz se o evento chegou a ser entregue ao CyberSentinel. É
+`false` quando o detector está fora do ar — e, mesmo assim, o login responde
+normalmente.
+
+A `origem` que vai no evento é o `sourceIp` que o próprio API Gateway informa:
+o endereço real de quem mandou a requisição, não um valor escolhido pelo
+cliente. É a diferença entre esta rota e o gerador de tráfego, onde a origem
+é inventada.
+
+As rotas também aceitam `OPTIONS` e devolvem os cabeçalhos de CORS: o
 painel está em `:8080` e a API em `:4566`, que para o navegador são origens
 diferentes.
 
@@ -286,6 +360,25 @@ ali. É isso que faz o mesmo evento, chegando duas vezes, contar uma vez só.
 | `relatorios/AAAA/MM/DD/<incidente>.json` | o alerta, guardado pelo notificador |
 
 O bucket é privado, com criptografia em repouso e versionamento ligados.
+
+### 4.5 `Usuarios` — a aplicação vigiada
+
+Chave: `usuario`. Não tem TTL: usuário cadastrado fica até o ambiente ser
+derrubado.
+
+| Campo | Exemplo |
+|-------|---------|
+| `usuario` | `lucas` |
+| `senha` | `pbkdf2_sha256$120000$<sal>$<derivada>` |
+| `criado_em` | `2026-11-30T01:39:00+00:00` |
+
+O campo `senha` não guarda a senha: guarda o resultado do PBKDF2 sobre ela,
+com um sal aleatório de 16 bytes. De lá não se volta ao original, e dois
+usuários com a mesma senha têm valores diferentes guardados. Quem levar esta
+tabela não leva as senhas de ninguém.
+
+Esta é a única tabela que a função `login` enxerga, e nenhuma das outras
+funções tem permissão sobre ela.
 
 ---
 
@@ -396,7 +489,7 @@ que é responsabilidade de quem desenvolve.
 
 | Conceito | Onde |
 |----------|------|
-| **Serverless** | quatro Lambdas; nenhum servidor para cuidar |
+| **Serverless** | cinco Lambdas; nenhum servidor para cuidar |
 | **Orientação a eventos** | a ingestão enfileira, a fila dispara a análise, a análise publica, o SNS dispara o notificador |
 | **Desacoplamento** | a ingestão responde `202` sem esperar a análise |
 | **Elasticidade** | no pico, a fila absorve; na AWS real, as funções escalam |
@@ -434,8 +527,8 @@ Os scripts rodam em ordem:
 | `01-s3.sh` | o bucket, privado, criptografado e versionado |
 | `02-sqs.sh` | a fila de erros, a `fila-eventos` com redrive e a `fila-alertas` |
 | `03-sns.sh` | o tópico e a assinatura da fila de alertas |
-| `04-dynamodb.sh` | as três tabelas, o índice `por_data` e os TTLs |
-| `05-lambdas.sh` | os papéis IAM, as quatro funções, o mapeamento SQS e a assinatura da Lambda |
+| `04-dynamodb.sh` | as quatro tabelas, o índice `por_data` e os TTLs |
+| `05-lambdas.sh` | os papéis IAM, as cinco funções, o mapeamento SQS e a assinatura da Lambda |
 | `06-apigw.sh` | a REST API com id fixo, as rotas e a publicação no estágio |
 
 ---
