@@ -1,0 +1,279 @@
+# Roteiro da demonstração
+
+Como mostrar o CyberSentinel funcionando na frente do professor, em cerca de
+oito minutos, sem depender de sorte.
+
+A ideia central: **nada é encenado**. Todo evento sai do navegador ou do
+terminal, passa pela API de verdade, atravessa fila, Lambda, banco e tópico, e
+volta na tela. O professor pode escolher o IP, pode mandar o evento ele mesmo,
+pode olhar o DynamoDB por baixo. É isso que separa uma demonstração de um
+vídeo gravado.
+
+---
+
+## Antes de o professor chegar (10 minutos antes)
+
+Isto não é parte da apresentação — é preparação. Faça com calma.
+
+**1. Suba o ambiente.** Ele leva um tempo para ficar de pé, e você não quer
+esperar isso na frente de ninguém.
+
+```powershell
+cd "C:\Users\luckl\OneDrive\Documentos\CyberSentinel"
+```
+
+```powershell
+docker compose up -d
+```
+
+Espere o `CyberSentinel pronto.` em `docker compose logs -f localstack` e saia
+com `Ctrl+C`.
+
+**2. Aqueça as funções.** Na primeira invocação, a Lambda de análise ainda
+sobe o contêiner dela — são uns quinze segundos de nada acontecendo na tela.
+Gaste esses quinze segundos agora, não depois:
+
+```powershell
+.\.venv\Scripts\python.exe tests\gerador.py --perfil forca-bruta
+```
+
+Espere o incidente aparecer no painel. Apareceu? As funções estão quentes.
+
+**3. Limpe o quadro.**
+
+```powershell
+.\.venv\Scripts\python.exe tests\limpar.py
+```
+
+**4. Arrume a tela.** Duas janelas, lado a lado:
+
+* o navegador em <http://localhost:8080>, em tela cheia (`F11`);
+* um PowerShell já com o `cd` feito na pasta do projeto.
+
+Se o projetor for pequeno, aumente a fonte do navegador com `Ctrl` e `+` —
+o painel foi feito numa grade de caracteres e aguenta bem o aumento.
+
+**5. Confira a hora.** As regras contam por origem **dentro de um minuto**. Se
+faltarem menos de dez segundos para a virada do minuto, espere a virada antes
+de disparar um teste. É a única armadilha de tempo real da demonstração.
+
+---
+
+## O roteiro, minuto a minuto
+
+Os números entre colchetes são as teclas do painel. Você não precisa clicar:
+`1` a `7` disparam os mesmos testes.
+
+### 0:00 — A tela vazia
+
+Comece com a tabela vazia e explique o que o professor está vendo, apontando
+para a tela:
+
+> Isto é um console de detecção. Em cima, a contagem por nível. Abaixo, uma
+> faixa dos últimos trinta minutos, um bloco por minuto. A tabela mostra um
+> incidente por linha. Está vazia porque ainda não aconteceu nada.
+
+À direita, os sete testes com o resultado esperado escrito embaixo de cada um.
+Diga que **o resultado esperado está escrito antes de o teste rodar** — não é
+uma tela que se ajusta ao que aconteceu.
+
+### 0:30 — Dispare o alto volume primeiro `[3]`
+
+Esta é a jogada mais importante do roteiro. O teste 3 manda **200 requisições
+reais**, e a fila as entrega para a análise **uma por segundo** — são uns três
+minutos. Se você deixar para o fim, vai ficar esperando em silêncio.
+
+Dispare agora e explique por que demora:
+
+> São duzentas requisições HTTP, uma por evento. A fila entrega uma por vez
+> para a análise, de propósito: assim um evento com defeito não arrasta os
+> outros da mesma leva. O incidente aparece quando a contagem cruzar cem.
+
+E siga para o próximo teste enquanto ele cozinha no fundo.
+
+### 1:00 — Tráfego normal `[1]`
+
+Vinte eventos comuns, de origens que o sistema conhece. **Nada acontece.**
+
+> Vinte acessos legítimos, e a tabela continua vazia. Um detector que acusa
+> tudo não serve para nada. A primeira coisa que um sistema destes tem de
+> provar é que fica quieto.
+
+### 2:00 — Força bruta `[2]`
+
+Dez senhas erradas da mesma origem, no mesmo minuto. Em poucos segundos
+aparece a linha. Fique olhando para ela e narre a escalada:
+
+> Com três senhas erradas o risco é baixo: fica registrado, **sem alerta**.
+> Com cinco vira médio e sai o alerta. Com dez vira alto — e repare que é a
+> **mesma linha** subindo de nível, não três linhas.
+
+Clique na linha para abrir o detalhe. Mostre o campo `alerta`:
+
+> Um alerta só, mesmo o incidente tendo passado por três níveis. Se cada
+> escalada mandasse um alerta, o analista receberia três mensagens do mesmo
+> problema. É uma decisão de projeto, está escrita na seção 4.1 do documento
+> de arquitetura.
+
+### 3:30 — O alto volume aparece
+
+A essa altura a contagem do teste 3 cruzou os limiares. Volte a ele:
+
+> Ali está o alto volume: duzentas requisições de uma origem só em um minuto.
+> Chegou sozinho enquanto a gente conversava.
+
+### 4:30 — Acesso suspeito `[7]`
+
+Um evento só, e é o mais rápido de todos.
+
+> Uma rota de administração acessada a partir de uma origem que o sistema não
+> conhece. Um único evento, e já é médio — aqui não é a quantidade que conta,
+> é o que o evento é.
+
+### 5:00 — Conta comprometida `[6]`
+
+> Seis senhas erradas e depois um login **aceito**. Cada coisa dessas
+> isoladamente não diz muito; a sequência diz. É sempre alto.
+
+### 6:00 — Falha na análise `[4]`
+
+O teste mais interessante para um professor de computação em nuvem, porque
+mostra o que acontece quando dá errado.
+
+> Agora um evento com defeito, de propósito. A análise vai falhar. A mensagem
+> volta para a fila, ela tenta de novo, falha de novo, tenta uma terceira vez
+> — e aí vai para a fila de erros, a *dead-letter queue*. Nada se perde, e o
+> sistema não entra em laço infinito.
+
+Enquanto espera (uns 50 segundos), mostre no terminal:
+
+```powershell
+docker exec cybersentinel-localstack bash -c "aws --endpoint-url=http://localhost:4566 sqs get-queue-attributes --queue-url $(aws --endpoint-url=http://localhost:4566 sqs get-queue-url --queue-name fila-erros --output text) --attribute-names ApproximateNumberOfMessages"
+```
+
+De `0` ele vai para `1`. É uma imagem forte: o erro tem para onde ir.
+
+### 7:00 — Repetição `[5]`
+
+> O mesmo evento, com o mesmo identificador, mandado duas vezes — como
+> aconteceria se a rede engasgasse e o cliente reenviasse. Um registro só, um
+> alerta só. Idempotência.
+
+---
+
+## O fechamento: mostre por baixo
+
+Até aqui o professor viu uma tela. Agora mostre que a tela não está mentindo.
+No terminal:
+
+**Os incidentes estão mesmo no DynamoDB:**
+
+```powershell
+docker exec cybersentinel-localstack aws --endpoint-url=http://localhost:4566 dynamodb scan --table-name Incidentes --max-items 3
+```
+
+**Os eventos brutos estão no S3, particionados por hora:**
+
+```powershell
+docker exec cybersentinel-localstack aws --endpoint-url=http://localhost:4566 s3 ls --recursive s3://cybersentinel-eventos/eventos/ | Select-Object -Last 5
+```
+
+**O SNS entregou para os dois assinantes** — a fila de alertas e a Lambda
+notificadora, que gravou um relatório:
+
+```powershell
+docker exec cybersentinel-localstack aws --endpoint-url=http://localhost:4566 s3 ls s3://cybersentinel-eventos/relatorios/
+```
+
+E termine com a frase que amarra tudo:
+
+> São sete serviços da AWS conversando: API Gateway, Lambda, S3, SQS, SNS,
+> DynamoDB e IAM. Nenhum deles sabe da existência dos outros — cada um recebe
+> uma mensagem e faz a sua parte. Por isso dá para trocar qualquer um deles
+> sem mexer no resto.
+
+---
+
+## Se o professor quiser pôr a mão
+
+Esta é a melhor coisa que pode acontecer, e vale **oferecer** antes que ele
+peça. Entregue o teclado:
+
+> O senhor escolhe o IP.
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:4566/restapis/cyber01/prod/_user_request_/events" -ContentType "application/json" -Body '{"tipo":"login_falho","origem":"203.0.113.99","usuario":"admin"}'
+```
+
+A resposta vem na hora: `recebidos: 1`, com o caminho do arquivo no S3. Repita
+o comando três vezes e o incidente **baixo** aparece no painel; mais duas e
+ele vira **médio**, com alerta.
+
+Dois pontos para comentar aqui, porque são perguntas prováveis:
+
+* **Por que a resposta é 202 e não 200?** Porque a análise ainda não
+  aconteceu. `202 Accepted` quer dizer *recebi e vou analisar*. Se fosse 200,
+  estaria mentindo. É esse desacoplamento que deixa o sistema receber uma
+  rajada sem cair.
+* **Cadê a autenticação?** No LocalStack gratuito o IAM não é aplicado, mas as
+  políticas estão escritas, uma por função, com permissão mínima e sem nenhum
+  `"Resource": "*"` — estão na pasta `iam/`. Numa AWS de verdade elas valeriam
+  como estão.
+
+---
+
+## Perguntas que o professor provavelmente vai fazer
+
+| Pergunta | Resposta curta |
+|---|---|
+| Por que uma fila entre a ingestão e a análise? | Para a API responder na hora e aguentar rajada. Se a análise cair, os eventos esperam na fila em vez de se perderem. |
+| Por que DynamoDB e não um banco relacional? | A chave de acesso é sempre `origem + regra + minuto`, e a escrita é um contador atômico. É exatamente o que uma tabela chave-valor faz melhor. |
+| E se dois eventos chegarem ao mesmo tempo? | O contador é atômico (`ADD`), e o alerta sai uma vez só por causa de uma escrita condicional no campo `alertado`. |
+| Por que o mesmo evento duas vezes não vira dois registros? | A tabela `EventosProcessados` guarda o `event_id` com escrita condicional. O segundo não entra. |
+| Quanto isso custaria na AWS? | Tudo é sob demanda: Lambda por invocação, DynamoDB por requisição, SQS por mensagem. Sem tráfego, custo perto de zero. |
+| Isso roda na AWS de verdade? | O código é o mesmo. Mudaria o endereço (sai o `endpoint-url` do LocalStack) e as credenciais. Os scripts de `init/ready.d/` são comandos `aws` normais. |
+
+---
+
+## Se der errado
+
+**O painel está com a luz vermelha.** O LocalStack caiu ou ainda está
+subindo. `docker compose ps` mostra. Enquanto isso, **mostre pelo terminal** —
+o `curl` de `GET /incidents` prova a mesma coisa sem navegador.
+
+**Disparei e não apareceu nada.** Conte até vinte antes de se preocupar. Se
+não vier, quase sempre é uma destas três:
+
+1. a fila ainda está entregando o alto volume (uma mensagem por segundo);
+2. os eventos caíram em dois minutos diferentes, por causa da virada;
+3. o teste era o `1`, o tráfego normal — que **não gera incidente mesmo**.
+
+**Travou tudo.** Tenha o `docs/painel.gif` aberto numa aba. Não é o ideal, mas
+é melhor do que ficar em silêncio, e é honesto: diga que é uma gravação da
+mesma coisa que acabou de falhar.
+
+**Plano B inteiro.** Se o Docker não subir na máquina da sala, rode o plano de
+testes no seu notebook antes e leve a saída impressa ou numa aba:
+
+```powershell
+.\.venv\Scripts\python.exe tests\run_tests.py
+```
+
+Ele imprime um quadro com os seis testes, o esperado e o resultado.
+
+---
+
+## Resumo em um cartão
+
+| Quando | O quê | Tecla |
+|---|---|---|
+| antes | `docker compose up -d`, aquecer, `tests\limpar.py` | |
+| 0:30 | alto volume (deixe cozinhando) | `3` |
+| 1:00 | tráfego normal — nada acontece | `1` |
+| 2:00 | força bruta — baixo, médio, alto na mesma linha | `2` |
+| 3:30 | o alto volume aparece sozinho | |
+| 4:30 | acesso suspeito | `7` |
+| 5:00 | conta comprometida | `6` |
+| 6:00 | falha na análise → fila de erros | `4` |
+| 7:00 | repetição — um registro só | `5` |
+| 8:00 | mostrar DynamoDB, S3 e os relatórios | |

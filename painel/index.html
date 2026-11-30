@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cybersentinel</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- Barra de estado, como a de um terminal: tudo o que precisa estar sempre
+     visível cabe numa linha só. -->
+<div class="barra">
+  <span class="marca">cybersentinel</span>
+  <span class="alvo">localstack:4566</span>
+
+  <span class="contagens">
+    <span class="contagem" data-nivel="alto"><i></i>alto <b id="n-alto">0</b></span>
+    <span class="contagem" data-nivel="medio"><i></i>médio <b id="n-medio">0</b></span>
+    <span class="contagem" data-nivel="baixo"><i></i>baixo <b id="n-baixo">0</b></span>
+    <span class="contagem" data-nivel="alerta"><i></i>alertas <b id="n-alertas">0</b></span>
+  </span>
+
+  <span class="estado">
+    <i id="luz" class="luz"></i><span id="estado-texto">conectando</span>
+  </span>
+</div>
+
+<main>
+
+  <!-- ------------------------------------------------------- incidentes -->
+  <section class="bloco" id="bloco-incidentes">
+    <h2>
+      incidentes
+      <span class="dim">por origem · regra · minuto</span>
+      <span class="direita">
+        <label class="campo">nível
+          <select id="filtro-nivel">
+            <option value="">todos</option>
+            <option value="alto">alto</option>
+            <option value="medio">médio</option>
+            <option value="baixo">baixo</option>
+          </select>
+        </label>
+      </span>
+    </h2>
+
+    <!-- Uma célula por minuto, trinta minutos. Pintada pelo pior nível
+         daquele minuto. Dá para ver a rajada antes de ler a tabela. -->
+    <div class="faixa" id="faixa" aria-hidden="true"></div>
+    <p class="legenda-faixa"><span id="faixa-de">—</span><span id="faixa-ate">agora</span></p>
+
+    <div class="rolagem">
+      <table class="grade" id="tabela">
+        <!-- As larguras ficam aqui, e não nos <th>: o cabeçalho usa fonte
+             menor, então 17ch lá dentro seriam estreitos demais para o IP. -->
+        <colgroup>
+          <col class="w-nivel"><col class="w-origem"><col class="w-regra">
+          <col><col class="w-num"><col class="w-minuto"><col class="w-alerta">
+        </colgroup>
+        <thead>
+          <tr>
+            <th>nível</th>
+            <th>origem</th>
+            <th>regra</th>
+            <th>o que aconteceu</th>
+            <th class="num">n</th>
+            <th>minuto</th>
+            <th>alerta</th>
+          </tr>
+        </thead>
+        <tbody id="corpo">
+          <tr class="vazio"><td colspan="7">sem incidentes</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ------------------------------------------------------------ rail -->
+  <aside class="bloco lateral">
+    <h2>plano de testes <span class="dim">slide 15</span></h2>
+
+    <ul class="testes">
+      <li><button data-perfil="normal" data-tecla="1">
+        <kbd>1</kbd><span class="nome">tráfego normal</span>
+        <span class="env">20 ev</span>
+        <span class="esp">nenhum incidente</span></button></li>
+
+      <li><button data-perfil="forca-bruta" data-tecla="2">
+        <kbd>2</kbd><span class="nome">força bruta</span>
+        <span class="env">10 ev</span>
+        <span class="esp">alto · 1 alerta</span></button></li>
+
+      <li><button data-perfil="alto-volume" data-tecla="3">
+        <kbd>3</kbd><span class="nome">alto volume</span>
+        <span class="env">200 ev</span>
+        <span class="esp">alto</span></button></li>
+
+      <li><button data-perfil="defeito" data-tecla="4">
+        <kbd>4</kbd><span class="nome">falha na análise</span>
+        <span class="env">1 ev</span>
+        <span class="esp">fila de erros</span></button></li>
+
+      <li><button data-perfil="repetido" data-tecla="5">
+        <kbd>5</kbd><span class="nome">repetição</span>
+        <span class="env">2 ev</span>
+        <span class="esp">1 registro · 1 alerta</span></button></li>
+
+      <li><button data-perfil="conta-comprometida" data-tecla="6">
+        <kbd>6</kbd><span class="nome">conta comprometida</span>
+        <span class="env">7 ev</span>
+        <span class="esp">alto</span></button></li>
+
+      <li><button data-perfil="acesso-suspeito" data-tecla="7">
+        <kbd>7</kbd><span class="nome">acesso suspeito</span>
+        <span class="env">1 ev</span>
+        <span class="esp">médio</span></button></li>
+    </ul>
+
+    <pre class="saida" id="aviso" role="status">pronto. os eventos vão pela API, como um cliente qualquer.</pre>
+
+    <h2>limiares <span class="dim">mesma origem · 1 min</span></h2>
+    <dl class="limiares">
+      <dt>senhas erradas</dt>
+      <dd><b class="l-baixo">3</b> · <b class="l-medio">5</b> · <b class="l-alto">10</b></dd>
+
+      <dt>requisições</dt>
+      <dd><span class="vazio-l">—</span> · <b class="l-medio">100</b> · <b class="l-alto">200</b></dd>
+
+      <dt>login certo após 5 erros</dt>
+      <dd><b class="l-alto">sempre alto</b></dd>
+
+      <dt>admin, origem nova</dt>
+      <dd><b class="l-medio">sempre médio</b></dd>
+    </dl>
+    <p class="nota">médio e alto geram alerta; baixo só fica registrado.
+    um incidente por origem + regra + minuto, com o nível subindo no lugar.</p>
+  </aside>
+
+</main>
+
+<footer>
+  <label class="campo endpoint">api
+    <input id="api" spellcheck="false" autocomplete="off">
+  </label>
+  <span class="dim creditos">jonas gabriel · lucas leal · igor gabriel — computação em nuvem 2026/2</span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

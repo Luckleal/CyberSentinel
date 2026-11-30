@@ -1,0 +1,410 @@
+/* Painel do CyberSentinel.
+ *
+ * Tudo é monoespaçado e alinhado a uma grade de caracteres: larguras em `ch`,
+ * alturas em múltiplos de uma altura de linha. A técnica é a do "The Monospace
+ * Web", de Oskar Wickström (MIT) — adaptada aqui para uma tela densa de
+ * console, não para um documento.
+ *
+ * Nenhuma fonte é baixada da internet: o projeto roda offline, então a pilha
+ * usa o que já existe no sistema.
+ *
+ * Decisões que valem explicar:
+ *   · sem cantos arredondados e sem sombra. Fio de 1px separando as coisas.
+ *   · risco baixo não ganha cor. Só o que exige atenção é colorido.
+ *   · números tabulares em toda parte, para as colunas alinharem.
+ *   · linha de 24px na tabela: cabem ~30 incidentes numa tela de 1080p.
+ */
+
+:root {
+  --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", "SF Mono",
+          Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+
+  --linha: 1.25rem;     /* a unidade vertical: tudo é múltiplo dela */
+  --fio: 1px;
+
+  --fundo: #0d0d0f;
+  --fundo-2: #121215;   /* blocos */
+  --fundo-3: #17171b;   /* cabeçalho de tabela, estados de foco */
+  --borda: #26262c;
+  --borda-forte: #34343c;
+
+  --texto: #e3e3e6;
+  --dim: #83838e;
+  --apagado: #5a5a64;
+
+  --alto: #e5484d;
+  --medio: #ffb224;
+  --baixo: #7b7b86;     /* de propósito: cinza, não é para chamar */
+  --ok: #30a46c;
+  --foco: #4f8cc9;
+
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums lining-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--fundo);
+  color: var(--texto);
+  line-height: var(--linha);
+  display: flex;
+  flex-direction: column;
+}
+
+/* =========================================================== barra de estado */
+.barra {
+  display: flex;
+  align-items: center;
+  gap: 2ch;
+  height: calc(var(--linha) * 2);
+  padding: 0 2ch;
+  border-bottom: var(--fio) solid var(--borda-forte);
+  background: var(--fundo-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.marca {
+  font-weight: 700;
+  letter-spacing: .08ch;
+  color: var(--texto);
+}
+/* O "/" é desenhado, não escrito: separa a marca do alvo sem virar enfeite. */
+.marca::after {
+  content: "/";
+  color: var(--apagado);
+  font-weight: 400;
+  margin-left: 1ch;
+}
+.alvo { color: var(--dim); }
+
+.contagens { display: flex; gap: 2ch; margin-left: auto; }
+
+.contagem { color: var(--dim); }
+.contagem b { color: var(--texto); font-weight: 700; }
+.contagem i {
+  display: inline-block;
+  width: 1ch; height: 1ch;
+  margin-right: .75ch;
+  vertical-align: baseline;
+  background: var(--apagado);
+}
+.contagem[data-nivel="alto"]  i { background: var(--alto); }
+.contagem[data-nivel="medio"] i { background: var(--medio); }
+.contagem[data-nivel="baixo"] i { background: var(--baixo); }
+.contagem[data-nivel="alerta"] i {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--ok);
+}
+
+.estado { color: var(--dim); display: flex; align-items: center; gap: 1ch; }
+.luz {
+  width: 1ch; height: 1ch;
+  background: var(--apagado);
+  border-radius: 50%;
+}
+.luz.on  { background: var(--ok); }
+.luz.off { background: var(--alto); }
+
+/* ==================================================================== corpo */
+main {
+  flex: 1 1 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46ch;
+  min-height: 0;
+}
+
+.bloco {
+  min-width: 0;
+  padding: var(--linha) 2ch calc(var(--linha) * 1.5);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.lateral {
+  border-left: var(--fio) solid var(--borda-forte);
+  background: var(--fundo-2);
+  overflow-y: auto;
+}
+
+h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5ch;
+  margin: 0 0 var(--linha);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .06ch;
+}
+h2 + h2,
+.saida + h2 { margin-top: calc(var(--linha) * 1.5); }
+
+.dim { color: var(--dim); font-weight: 400; }
+.direita { margin-left: auto; }
+
+/* ============================================================ faixa do tempo */
+/* Trinta células, uma por minuto. Mostra a forma do ataque antes da leitura. */
+.faixa {
+  display: grid;
+  grid-template-columns: repeat(30, 1fr);
+  gap: 1px;
+  height: var(--linha);
+  margin-bottom: calc(var(--linha) / 4);
+}
+.faixa span {
+  background: var(--fundo-3);
+  border-bottom: 2px solid transparent;
+}
+.faixa span[data-nivel="alto"]  { background: var(--alto);  border-bottom-color: var(--alto); }
+.faixa span[data-nivel="medio"] { background: var(--medio); border-bottom-color: var(--medio); }
+.faixa span[data-nivel="baixo"] { background: var(--baixo); border-bottom-color: var(--baixo); }
+
+.legenda-faixa {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 var(--linha);
+  color: var(--apagado);
+  font-size: 11px;
+}
+
+/* =================================================================== tabelas */
+.rolagem { overflow: auto; min-height: 0; flex: 1 1 auto; }
+
+/* table-layout fixo: as colunas ficam onde foram postas, e o texto que não
+   couber é cortado com reticências. Cada incidente ocupa uma linha e só uma —
+   é isso que deixa a tela comparável de cima a baixo. O texto inteiro está
+   no detalhe, a um clique. */
+table.grade {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  line-height: var(--linha);
+}
+
+table.grade thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--fundo-3);
+  color: var(--dim);
+  font-weight: 400;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .12ch;
+  text-align: left;
+  padding: calc(var(--linha) / 4) 1ch;
+  border-bottom: var(--fio) solid var(--borda-forte);
+  white-space: nowrap;
+}
+
+table.grade tbody td {
+  padding: calc(var(--linha) / 8) 1ch;
+  border-bottom: var(--fio) solid var(--borda);
+  vertical-align: top;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+table.grade tbody tr.linha { cursor: pointer; }
+table.grade tbody tr.linha:hover > td { background: var(--fundo-3); }
+table.grade tbody tr.linha.aberta > td { background: var(--fundo-3); }
+
+.num { text-align: right; }
+
+.w-nivel  { width: 9ch; }
+.w-origem { width: 17ch; }
+.w-regra  { width: 21ch; }
+.w-num    { width: 6ch; }
+.w-minuto { width: 14ch; }
+.w-alerta { width: 11ch; }
+
+.vazio td {
+  color: var(--apagado);
+  padding: calc(var(--linha) * 2) 1ch;
+  text-align: center;
+  border-bottom: none;
+}
+
+/* O nível é uma etiqueta de três letras com um fio à esquerda: lê-se na
+   diagonal, sem virar bolinha colorida. */
+/* O nível é a palavra inteira, com um fio à esquerda. Nada de bolinha
+   colorida: a cor é do próprio texto, e quem não enxerga a cor lê a palavra. */
+.nivel {
+  display: inline-block;
+  padding-left: .75ch;
+  border-left: 3px solid var(--baixo);
+  color: var(--baixo);
+  font-weight: 700;
+}
+.nivel[data-nivel="alto"]  { border-color: var(--alto);  color: var(--alto); }
+.nivel[data-nivel="medio"] { border-color: var(--medio); color: var(--medio); }
+
+.ip { color: var(--texto); }
+.regra-nome { color: var(--dim); }
+.motivo { color: var(--texto); }
+.quando { color: var(--dim); }
+.enviado { color: var(--ok); }
+.pendente { color: var(--apagado); }
+
+/* Linha de detalhe: abre sob o incidente, sem tirar ninguém do lugar. */
+tr.detalhe > td {
+  background: var(--fundo-3);
+  padding: calc(var(--linha) / 2) 1ch calc(var(--linha) / 2) 3ch;
+  border-bottom: var(--fio) solid var(--borda-forte);
+  color: var(--dim);
+  white-space: normal;
+  overflow: visible;
+}
+tr.detalhe dl {
+  display: grid;
+  grid-template-columns: 14ch minmax(0, 1fr);
+  gap: 0 2ch;
+  margin: 0;
+}
+tr.detalhe dt { color: var(--apagado); }
+tr.detalhe dd { margin: 0; color: var(--texto); word-break: break-all; }
+
+tr.nova > td { animation: chegou 1.4s ease-out; }
+@keyframes chegou {
+  from { background: rgba(79, 140, 201, .22); }
+  to   { background: transparent; }
+}
+
+/* ============================================================ plano de testes */
+.testes { list-style: none; margin: 0; padding: 0; }
+.testes li + li { margin-top: 1px; }
+
+.testes button {
+  display: grid;
+  grid-template-columns: 3ch minmax(0, 1fr) 7ch;
+  align-items: baseline;
+  gap: 0 1ch;
+  width: 100%;
+  padding: calc(var(--linha) / 4) 1ch;
+  background: transparent;
+  color: var(--texto);
+  border: var(--fio) solid transparent;
+  border-left-width: 2px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.testes button:hover:not(:disabled),
+.testes button:focus-visible {
+  background: var(--fundo-3);
+  border-left-color: var(--foco);
+  outline: none;
+}
+.testes button:active:not(:disabled) { background: var(--fundo); }
+.testes button:disabled { color: var(--apagado); cursor: progress; }
+.testes button.rodando { border-left-color: var(--medio); }
+
+.testes kbd {
+  color: var(--apagado);
+  font: inherit;
+  font-size: 11px;
+}
+.testes .nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.testes .env { color: var(--dim); text-align: right; font-size: 11px; }
+.testes .esp {
+  grid-column: 2 / 4;
+  color: var(--apagado);
+  font-size: 11px;
+  line-height: var(--linha);
+}
+
+.saida {
+  margin: var(--linha) 0 0;
+  padding: calc(var(--linha) / 2) 1ch;
+  background: var(--fundo-3);
+  border-left: 2px solid var(--borda-forte);
+  color: var(--dim);
+  font: inherit;
+  font-size: 11px;
+  line-height: var(--linha);
+  white-space: pre-wrap;
+  min-height: calc(var(--linha) * 3);
+}
+.saida.erro { border-left-color: var(--alto); color: var(--alto); }
+.saida.feito { border-left-color: var(--ok); }
+
+.limiares {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 2ch;
+  margin: 0 0 calc(var(--linha) / 2);
+}
+.limiares dt { color: var(--dim); }
+.limiares dd { margin: 0; text-align: right; color: var(--apagado); }
+.limiares b { font-weight: 700; }
+.l-alto  { color: var(--alto); }
+.l-medio { color: var(--medio); }
+.l-baixo { color: var(--baixo); }
+.vazio-l { color: var(--apagado); }
+
+.nota { margin: 0; color: var(--apagado); font-size: 11px; }
+
+/* ================================================================== campos */
+.campo { color: var(--dim); font-size: 11px; }
+.campo select,
+.campo input {
+  margin-left: 1ch;
+  padding: 0 1ch;
+  height: var(--linha);
+  background: var(--fundo-3);
+  color: var(--texto);
+  border: var(--fio) solid var(--borda-forte);
+  font: inherit;
+  font-size: 11px;
+  line-height: var(--linha);
+}
+.campo select:focus,
+.campo input:focus { outline: none; border-color: var(--foco); }
+
+/* ================================================================== rodapé */
+footer {
+  display: flex;
+  align-items: center;
+  gap: 2ch;
+  height: calc(var(--linha) * 2);
+  padding: 0 2ch;
+  border-top: var(--fio) solid var(--borda-forte);
+  background: var(--fundo-2);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.endpoint { flex: 1 1 auto; display: flex; align-items: center; min-width: 0; }
+.endpoint input { flex: 1 1 auto; min-width: 0; max-width: 70ch; }
+.creditos { font-size: 11px; }
+
+/* ================================================================ estreito */
+/* Estreito: a lateral passa para baixo e quem rola é a página inteira, não
+   um quadro dentro dela. Dois escorredores na mesma tela é o que ninguém
+   quer num celular. */
+@media (max-width: 1000px) {
+  html, body { height: auto; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  .lateral { border-left: none; border-top: var(--fio) solid var(--borda-forte); }
+  .rolagem { overflow: visible; }
+  .bloco { overflow: visible; }
+  table.grade { min-width: 92ch; }
+  #bloco-incidentes { overflow-x: auto; }
+  table.grade thead th { position: static; }
+}
+
+@media (max-width: 620px) {
+  .barra { height: auto; flex-wrap: wrap; gap: 1ch 2ch; padding: calc(var(--linha) / 2) 2ch; }
+  .contagens { margin-left: 0; width: 100%; gap: 1.5ch; font-size: 11px; }
+  .estado { margin-left: auto; }
+  .creditos { display: none; }
+  /* Num celular o subtítulo da seção rouba a linha do filtro. */
+  h2 .dim { display: none; }
+}

@@ -1,0 +1,11 @@
+# Ambiente Python dos testes — recriado com tests/requirements.txt
+.venv/
+__pycache__/
+*.pyc
+
+# Material da apresentação, que não é código
+*.pdf
+*.m4a
+
+# Quadros de gravação do painel
+quadros/

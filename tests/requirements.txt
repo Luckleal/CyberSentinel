@@ -1,0 +1,7 @@
+# Só o SDK da AWS: é com ele que os testes conferem o resultado nas tabelas,
+# nas filas e no bucket. O envio dos eventos usa a biblioteca padrão.
+boto3>=1.34
+
+# Só para o tests/gravar.py: ele fala com o navegador sem janela pelo
+# protocolo do DevTools, que roda sobre WebSocket.
+websocket-client>=1.7

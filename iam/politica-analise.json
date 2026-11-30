@@ -1,0 +1,57 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ConsumirFilaDeEventos",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:ChangeMessageVisibility"
+      ],
+      "Resource": "arn:aws:sqs:__REGIAO__:__CONTA__:__FILA_EVENTOS__"
+    },
+    {
+      "Sid": "ContarNaJanelaDeUmMinuto",
+      "Effect": "Allow",
+      "Action": "dynamodb:UpdateItem",
+      "Resource": "arn:aws:dynamodb:__REGIAO__:__CONTA__:table/__TABELA_CONTADORES__"
+    },
+    {
+      "Sid": "MarcarEventoComoProcessado",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "dynamodb:DeleteItem"
+      ],
+      "Resource": "arn:aws:dynamodb:__REGIAO__:__CONTA__:table/__TABELA_PROCESSADOS__"
+    },
+    {
+      "Sid": "AbrirOuElevarIncidente",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:GetItem"
+      ],
+      "Resource": "arn:aws:dynamodb:__REGIAO__:__CONTA__:table/__TABELA_INCIDENTES__"
+    },
+    {
+      "Sid": "PublicarAlerta",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:__REGIAO__:__CONTA__:__TOPICO__"
+    },
+    {
+      "Sid": "Registros",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:__REGIAO__:__CONTA__:log-group:/aws/lambda/*"
+    }
+  ]
+}

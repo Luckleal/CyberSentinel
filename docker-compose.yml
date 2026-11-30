@@ -1,0 +1,53 @@
+services:
+  localstack:
+    container_name: cybersentinel-localstack
+    image: localstack/localstack:3
+    ports:
+      - "4566:4566"
+    environment:
+      # liga só os serviços que o projeto usa (slide 07)
+      - SERVICES=${SERVICES}
+      - DEFAULT_REGION=${AWS_DEFAULT_REGION}
+      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION}
+      - DEBUG=${DEBUG}
+      # credenciais de teste, como na aula (slide 14)
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
+      # nomes dos recursos, usados pelos scripts de init e repassados às Lambdas
+      - BUCKET=${BUCKET}
+      - FILA_EVENTOS=${FILA_EVENTOS}
+      - FILA_ALERTAS=${FILA_ALERTAS}
+      - FILA_ERROS=${FILA_ERROS}
+      - TOPICO=${TOPICO}
+      - TABELA_INCIDENTES=${TABELA_INCIDENTES}
+      - TABELA_CONTADORES=${TABELA_CONTADORES}
+      - TABELA_PROCESSADOS=${TABELA_PROCESSADOS}
+      - ORIGENS_CONHECIDAS=${ORIGENS_CONHECIDAS}
+      - API_ID=${API_ID}
+      - API_STAGE=${API_STAGE}
+    volumes:
+      # cada Lambda roda no próprio contêiner: o LocalStack precisa do socket
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      # scripts que recriam fila, tabelas e funções sempre que o ambiente sobe
+      - "./init/ready.d:/etc/localstack/init/ready.d:ro"
+      # código das Lambdas e políticas, lidos pelos scripts de init
+      - "./lambdas:/opt/projeto/lambdas:ro"
+      - "./iam:/opt/projeto/iam:ro"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+
+  painel:
+    container_name: cybersentinel-painel
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - "./painel:/usr/share/nginx/html:ro"
+    depends_on:
+      - localstack
+
+# Nenhum volume de dados: na versão gratuita do LocalStack os dados somem ao
+# reiniciar (slide 08) e é a pasta init/ que recria tudo.

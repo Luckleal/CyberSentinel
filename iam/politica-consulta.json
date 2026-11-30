@@ -1,0 +1,27 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LerIncidentesPeloIndice",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:Query",
+        "dynamodb:GetItem"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:__REGIAO__:__CONTA__:table/__TABELA_INCIDENTES__",
+        "arn:aws:dynamodb:__REGIAO__:__CONTA__:table/__TABELA_INCIDENTES__/index/por_data"
+      ]
+    },
+    {
+      "Sid": "Registros",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:__REGIAO__:__CONTA__:log-group:/aws/lambda/*"
+    }
+  ]
+}
