@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CyberSentinel: apresentação</title>
+<link rel="icon" href="icones/marca.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400..800&family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="slides/deck.css">
+<link rel="stylesheet" href="apresentacao.css">
+</head>
+<body>
+
+<!-- Os slides são desenhados em 1920 x 1080 e escalados para a janela. Os
+     arquivos em slides/ são os mesmos publicados no slide online. -->
+<main id="ap-palco" aria-live="polite">
+  <div id="ap-slide"></div>
+  <nav id="ap-aovivo" aria-label="demonstrar no simulador"></nav>
+  <div id="ap-barra" aria-hidden="true"><i></i></div>
+</main>
+
+<!-- tecla M: todos os slides, com quem apresenta cada um -->
+<nav id="ap-menu" aria-label="todos os slides" hidden><ol></ol></nav>
+
+<!-- O simulador fica carregado por trás: um teste continua rodando enquanto o
+     slide está na tela. -->
+<iframe id="ap-simulador" title="simulador" src="index.html?auto=0"></iframe>
+
+<script src="js/animacao.js"></script>
+<script src="js/apresentacao.js"></script>
+</body>
+</html>

@@ -3,170 +3,127 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>cybersentinel</title>
+<title>CyberSentinel</title>
+<link rel="icon" href="icones/marca.svg" type="image/svg+xml">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
 
-<!-- Barra de estado, como a de um terminal: tudo o que precisa estar sempre
-     visível cabe numa linha só. -->
-<div class="barra">
-  <span class="marca">cybersentinel</span>
-  <span class="alvo">localstack:4566</span>
+<!-- O palco tem a mesma proporção da janela e é escalado: ocupa a tela toda no
+     projetor, no notebook ou em tela cheia. -->
+<div id="palco">
 
-  <span class="contagens">
-    <span class="contagem" data-nivel="alto"><i></i>alto <b id="n-alto">0</b></span>
-    <span class="contagem" data-nivel="medio"><i></i>médio <b id="n-medio">0</b></span>
-    <span class="contagem" data-nivel="baixo"><i></i>baixo <b id="n-baixo">0</b></span>
-    <span class="contagem" data-nivel="alerta"><i></i>alertas <b id="n-alertas">0</b></span>
-  </span>
+  <header class="topo">
+    <div class="marca">
+      <svg viewBox="0 0 100 80" aria-hidden="true">
+        <path d="M17 8v64M39 8v64M61 8v64M83 8v64"/>
+        <path class="quinto" d="M3 60 97 20"/>
+      </svg>
+      <h1>CyberSentinel</h1>
+    </div>
 
-  <span class="estado">
-    <i id="luz" class="luz"></i><span id="estado-texto">conectando</span>
-  </span>
-</div>
+    <div class="modos" role="tablist" aria-label="modo de exibição">
+      <button id="modo-auto" role="tab" aria-selected="false">Automático <kbd>A</kbd></button>
+      <button id="modo-manual" role="tab" aria-selected="false">Manual <kbd>M</kbd></button>
+      <button id="modo-guiado" role="tab" aria-selected="false">Passo a passo <kbd>P</kbd></button>
+    </div>
 
-<main>
+    <div class="transporte" id="transporte">
+      <button id="tocar" class="tocar" title="pausar ou continuar (barra de espaço)">Pausar</button>
+      <button id="pular" class="pular" title="ir para o próximo teste (seta para a direita)">Próximo</button>
+    </div>
 
-  <!-- ------------------------------------------------------- incidentes -->
-  <section class="bloco" id="bloco-incidentes">
-    <h2>
-      incidentes
-      <span class="dim">por origem · regra · minuto</span>
-      <span class="direita">
-        <label class="campo">nível
-          <select id="filtro-nivel">
-            <option value="">todos</option>
-            <option value="alto">alto</option>
-            <option value="medio">médio</option>
-            <option value="baixo">baixo</option>
-          </select>
-        </label>
-      </span>
-    </h2>
+    <div class="placar">
+      <small id="placar-nota" title="o placar conta os 200 incidentes mais recentes" hidden>últimos 200</small>
+      <button class="num" data-nivel="alto" aria-pressed="false" title="mostrar só o nível alto"><b id="n-alto">0</b><span>alto</span></button>
+      <button class="num" data-nivel="medio" aria-pressed="false" title="mostrar só o nível médio"><b id="n-medio">0</b><span>médio</span></button>
+      <button class="num" data-nivel="baixo" aria-pressed="false" title="mostrar só o nível baixo"><b id="n-baixo">0</b><span>baixo</span></button>
+      <div class="num" data-nivel="alerta"><b id="n-alertas">0</b><span>alertas</span></div>
+    </div>
 
-    <!-- Uma célula por minuto, trinta minutos. Pintada pelo pior nível
-         daquele minuto. Dá para ver a rajada antes de ler a tabela. -->
-    <div class="faixa" id="faixa" aria-hidden="true"></div>
-    <p class="legenda-faixa"><span id="faixa-de">—</span><span id="faixa-ate">agora</span></p>
+    <div class="estado">
+      <button id="lento" class="chave" aria-pressed="false">Câmera lenta <kbd>L</kbd></button>
+      <span class="ligado"><i id="luz"></i><span id="estado-texto">conectando</span></span>
+    </div>
+  </header>
 
-    <div class="rolagem">
-      <table class="grade" id="tabela">
-        <!-- As larguras ficam aqui, e não nos <th>: o cabeçalho usa fonte
-             menor, então 17ch lá dentro seriam estreitos demais para o IP. -->
-        <colgroup>
-          <col class="w-nivel"><col class="w-origem"><col class="w-regra">
-          <col><col class="w-num"><col class="w-minuto"><col class="w-alerta">
-        </colgroup>
-        <thead>
-          <tr>
-            <th>nível</th>
-            <th>origem</th>
-            <th>regra</th>
-            <th>o que aconteceu</th>
-            <th class="num">n</th>
-            <th>minuto</th>
-            <th>alerta</th>
-          </tr>
-        </thead>
-        <tbody id="corpo">
-          <tr class="vazio"><td colspan="7">sem incidentes</td></tr>
-        </tbody>
-      </table>
+  <section class="roteiro" aria-label="testes">
+    <div class="testes" id="testes"></div>
+  </section>
+
+  <section class="mapa" id="mapa" aria-label="caminho de um evento">
+    <svg id="fios" aria-hidden="true"></svg>
+    <div id="nos"></div>
+    <div id="gaveta" class="gaveta" hidden>
+      <button class="fechar" aria-label="fechar">Fechar <kbd>Esc</kbd></button>
+      <div id="gaveta-corpo"></div>
     </div>
   </section>
 
-  <!-- ------------------------------------------------------------ rail -->
-  <aside class="bloco lateral">
-
-    <!-- A única parte desta tela que NÃO é o CyberSentinel. É uma aplicação
-         comum, com a sua própria Lambda e a sua própria tabela de usuários.
-         Ela não escreve nada no detector: manda um evento pela API, como um
-         cliente qualquer. Por isso errar a senha aqui vale como ataque de
-         verdade — o evento não nasce no navegador, nasce de uma tentativa
-         de login que de fato falhou. -->
-    <h2>login <span class="dim">a aplicação vigiada</span></h2>
-
-    <form class="login" id="form-login" autocomplete="off">
-      <input id="login-usuario" placeholder="usuário" spellcheck="false"
-             autocomplete="off" maxlength="32">
-      <input id="login-senha" type="password" placeholder="senha"
-             autocomplete="new-password" maxlength="64">
-      <div class="login-acoes">
-        <button type="submit" id="botao-entrar">entrar</button>
-        <button type="button" id="botao-cadastrar">cadastrar</button>
+  <aside class="lateral">
+    <div id="painel-vivo">
+      <div class="cena" id="cena">
+        <p class="cena-linha"><span id="cena-rotulo">Modo manual</span><span id="cena-conta"></span></p>
+        <h2 id="cena-titulo">Escolha um teste</h2>
+        <div class="progresso"><i id="cena-barra"></i></div>
       </div>
-    </form>
-    <pre class="saida" id="login-aviso" role="status">cadastre um usuário, depois erre a senha. o incidente nasce daí.</pre>
 
-    <h2>plano de testes <span class="dim">slide 15</span></h2>
+      <div class="login" id="login" hidden>
+        <p class="login-topo"><strong>Tela de login</strong><span>a aplicação vigiada</span></p>
+        <form id="login-form" autocomplete="off">
+          <input id="login-usuario" placeholder="usuário" aria-label="usuário" spellcheck="false" autocomplete="off" maxlength="32">
+          <input id="login-senha" type="password" placeholder="senha" aria-label="senha" autocomplete="new-password" maxlength="64">
+          <button type="button" id="login-cadastrar">Cadastrar</button>
+          <button type="submit" id="login-entrar">Entrar</button>
+        </form>
+        <p class="login-resposta" id="login-resposta" role="status"><b></b><span></span></p>
+        <div class="login-tentativas" id="login-tentativas" title="tentativas de login"></div>
+        <p id="login-evento" class="login-evento"></p>
+      </div>
 
-    <ul class="testes">
-      <li><button data-perfil="normal" data-tecla="1">
-        <kbd>1</kbd><span class="nome">tráfego normal</span>
-        <span class="env">20 ev</span>
-        <span class="esp">nenhum incidente</span></button></li>
+      <div class="agora" id="agora">
+        <span class="agora-passo" id="agora-passo"></span>
+        <h2 id="agora-titulo">Pronto para começar</h2>
+        <p id="agora-texto">Cada ponto que se move no mapa é algo que aconteceu de verdade no LocalStack.</p>
+        <span class="conceito" id="agora-conceito" hidden></span>
+      </div>
 
-      <li><button data-perfil="forca-bruta" data-tecla="2">
-        <kbd>2</kbd><span class="nome">força bruta</span>
-        <span class="env">10 ev</span>
-        <span class="esp">alto · 1 alerta</span></button></li>
+      <div class="incidentes">
+        <h3>Últimos incidentes</h3>
+        <ol id="corpo"><li class="vazio">Nenhum incidente ainda.</li></ol>
+      </div>
+    </div>
 
-      <li><button data-perfil="alto-volume" data-tecla="3">
-        <kbd>3</kbd><span class="nome">alto volume</span>
-        <span class="env">200 ev</span>
-        <span class="esp">alto</span></button></li>
+    <div id="painel-guiado" hidden>
+      <div class="trilha" id="trilha"></div>
+      <div class="agora">
+        <span class="agora-passo" id="guia-passo"></span>
+        <h2 id="guia-titulo"></h2>
+        <p id="guia-texto"></p>
+        <span class="conceito" id="guia-conceito" hidden></span>
+      </div>
+      <h3 id="guia-prova-titulo">Prova no LocalStack</h3>
+      <pre id="guia-prova" class="prova"></pre>
+      <div class="controles">
+        <button id="guia-voltar">Voltar <kbd>←</kbd></button>
+        <button id="guia-avancar" class="forte">Avançar <kbd>espaço</kbd></button>
+      </div>
+    </div>
 
-      <li><button data-perfil="defeito" data-tecla="4">
-        <kbd>4</kbd><span class="nome">falha na análise</span>
-        <span class="env">1 ev</span>
-        <span class="esp">fila de erros</span></button></li>
-
-      <li><button data-perfil="repetido" data-tecla="5">
-        <kbd>5</kbd><span class="nome">repetição</span>
-        <span class="env">2 ev</span>
-        <span class="esp">1 registro · 1 alerta</span></button></li>
-
-      <li><button data-perfil="conta-comprometida" data-tecla="6">
-        <kbd>6</kbd><span class="nome">conta comprometida</span>
-        <span class="env">7 ev</span>
-        <span class="esp">alto</span></button></li>
-
-      <li><button data-perfil="acesso-suspeito" data-tecla="7">
-        <kbd>7</kbd><span class="nome">acesso suspeito</span>
-        <span class="env">1 ev</span>
-        <span class="esp">médio</span></button></li>
-    </ul>
-
-    <pre class="saida" id="aviso" role="status">pronto. os eventos vão pela API, como um cliente qualquer.</pre>
-
-    <h2>limiares <span class="dim">mesma origem · 1 min</span></h2>
-    <dl class="limiares">
-      <dt>senhas erradas</dt>
-      <dd><b class="l-baixo">3</b> · <b class="l-medio">5</b> · <b class="l-alto">10</b></dd>
-
-      <dt>requisições</dt>
-      <dd><span class="vazio-l">—</span> · <b class="l-medio">100</b> · <b class="l-alto">200</b></dd>
-
-      <dt>login certo após 5 erros</dt>
-      <dd><b class="l-alto">sempre alto</b></dd>
-
-      <dt>admin, origem nova</dt>
-      <dd><b class="l-medio">sempre médio</b></dd>
-    </dl>
-    <p class="nota">médio e alto geram alerta; baixo só fica registrado.
-    um incidente por origem + regra + minuto, com o nível subindo no lugar.</p>
+    <footer class="rodape">
+      <span>Jonas Gabriel, Lucas Leal e Igor Gabriel. Computação em Nuvem 2026/2</span>
+      <label>API <input id="api" spellcheck="false" autocomplete="off"></label>
+    </footer>
   </aside>
+</div>
 
-</main>
-
-<footer>
-  <label class="campo endpoint">api
-    <input id="api" spellcheck="false" autocomplete="off">
-  </label>
-  <span class="dim creditos">jonas gabriel · lucas leal · igor gabriel — computação em nuvem 2026/2</span>
-</footer>
-
-<script src="app.js"></script>
+<script src="js/aws.js"></script>
+<script src="js/cenarios.js"></script>
+<script src="js/mapa.js"></script>
+<script src="js/narrador.js"></script>
+<script src="js/guiado.js"></script>
+<script src="js/login.js"></script>
+<script src="js/auto.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,20 @@
+<section id="localstack" class="pap">
+<p class="loc">LocalStack</p>
+<h2>LocalStack com Docker Compose</h2>
+<div class="row" style="gap:24px; align-items:stretch; margin-top:24px; flex:1">
+<div style="width:620px; background:#F5C400; padding:48px; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between">
+<p class="mu" style="color:#111214">localhost</p>
+<div><p class="big" style="font-size:200px; color:#111214">4566</p>
+<p class="t" style="font-size:36px; color:#111214; margin-top:16px">Uma porta só para todos os serviços.</p></div>
+</div>
+<div class="f1" style="display:flex; flex-direction:column; gap:12px">
+<div class="card" style="flex:1; flex-direction:row; align-items:center; gap:32px; padding:0 36px"><p class="mu" style="width:40px">01</p><div style="display:flex; flex-direction:column; gap:4px"><p class="t" style="font-weight:700; font-size:34px; color:#111214">Simula a AWS sem conta</p><p class="t" style="font-size:28px">sem custo, e nada é enviado para a AWS real</p></div></div>
+<div class="card" style="flex:1; flex-direction:row; align-items:center; gap:32px; padding:0 36px"><p class="mu" style="width:40px">02</p><div style="display:flex; flex-direction:column; gap:4px"><p class="t" style="font-weight:700; font-size:34px; color:#111214">Usa o SDK e a CLI da AWS</p><p class="t" style="font-size:28px">o mesmo código boto3; só o endereço muda</p></div></div>
+<div class="card" style="flex:1; flex-direction:row; align-items:center; gap:32px; padding:0 36px"><p class="mu" style="width:40px">03</p><div style="display:flex; flex-direction:column; gap:4px"><p class="t" style="font-weight:700; font-size:34px; color:#111214">Sobe com Docker Compose</p><p class="t" style="font-size:28px">dois contêineres: LocalStack (4566) e painel (8080)</p></div></div>
+<div class="card" style="flex:1; flex-direction:row; align-items:center; gap:32px; padding:0 36px"><p class="mu" style="width:40px">04</p><div style="display:flex; flex-direction:column; gap:4px"><p class="t" style="font-weight:700; font-size:34px; color:#111214">Liga só o que usamos</p><p class="t" style="font-size:28px">a variável SERVICES ativa só os serviços do projeto</p></div></div>
+<div class="card" style="flex:1; flex-direction:row; align-items:center; gap:32px; padding:0 36px"><p class="mu" style="width:40px">05</p><div style="display:flex; flex-direction:column; gap:4px"><p class="t" style="font-weight:700; font-size:34px; color:#111214">Recria tudo ao subir</p><p class="t" style="font-size:28px">a pasta init/ cria os recursos e um script roda os testes</p></div></div>
+</div>
+</div>
+<p class="pg">05</p>
+<aside>O LocalStack imita a AWS na nossa máquina: sem conta, sem custo e sem enviar nada para a nuvem. Tudo responde na porta 4566 e o mesmo código boto3 funciona, mudando só o endereço. Sobe com Docker Compose, junto com o painel, e a variável SERVICES liga só o que usamos. Como cada Lambda roda em um contêiner, o LocalStack recebe o socket do Docker.</aside>
+</section>

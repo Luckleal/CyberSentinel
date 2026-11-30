@@ -9,9 +9,9 @@ volta na tela. O professor pode escolher o IP, pode mandar o evento ele mesmo,
 pode olhar o DynamoDB por baixo. É isso que separa uma demonstração de um
 vídeo gravado.
 
-E tem um momento em que nem o IP é escolhido: a tela de login no alto da
-coluna da direita é uma aplicação de verdade. Errar a senha ali gera um
-incidente cuja origem é o endereço real de quem digitou. É o momento mais
+E tem um momento em que nem o IP é escolhido: a tela de login (teste **Login
+real**, tecla `1`) é uma aplicação de verdade. Errar a senha ali gera um
+incidente cuja origem é o endereço de quem chamou, visto pelo API Gateway. É o momento mais
 forte do roteiro — está em 5:00.
 
 ---
@@ -59,11 +59,19 @@ começar sem nenhum, `tests\limpar.py --com-usuarios`.
 
 **4. Arrume a tela.** Duas janelas, lado a lado:
 
-* o navegador em <http://localhost:8080>, em tela cheia (`F11`);
+* o navegador em <http://localhost:8080/?auto=0>, em tela cheia (`F11`);
 * um PowerShell já com o `cd` feito na pasta do projeto.
 
-Se o projetor for pequeno, aumente a fonte do navegador com `Ctrl` e `+` —
-o painel foi feito numa grade de caracteres e aguenta bem o aumento.
+A tela se ajusta sozinha ao tamanho do projetor; não precisa de zoom.
+
+O `?auto=0` abre o painel parado, para você seguir o roteiro no seu ritmo. Se
+preferir que a demonstração ande sozinha, aperte `A`: os oito testes rodam em
+sequência, cada um anunciado e conferido na tela; a barra de espaço pausa para
+você falar.
+
+Para explicar com calma, aperte `P` (passo a passo) e avance com a barra de
+espaço. Faça isso **antes** de disparar o alto volume: os outros testes entram
+na mesma fila, atrás dos 200 eventos.
 
 **5. Confira a hora.** As regras contam por origem **dentro de um minuto**. Se
 faltarem menos de dez segundos para a virada do minuto, espere a virada antes
@@ -74,24 +82,27 @@ de disparar um teste. É a única armadilha de tempo real da demonstração.
 ## O roteiro, minuto a minuto
 
 Os números entre colchetes são as teclas do painel. Você não precisa clicar:
-`1` a `7` disparam os mesmos testes.
+`1` a `8` disparam os mesmos testes.
 
-### 0:00 — A tela vazia
+### 0:00 — A tela sem incidentes
 
-Comece com a tabela vazia e explique o que o professor está vendo, apontando
+Comece com a lista de incidentes vazia e explique o que o professor está vendo, apontando
 para a tela:
 
-> Isto é um console de detecção. Em cima, a contagem por nível. Abaixo, uma
-> faixa dos últimos trinta minutos, um bloco por minuto. A tabela mostra um
-> incidente por linha. Está vazia porque ainda não aconteceu nada.
+> Este é o mapa do sistema. Cada peça é um serviço da AWS emulado pelo
+> LocalStack, e os pontos que correm entre elas são coisas acontecendo de
+> verdade. No topo, a contagem por nível; acima do mapa, os testes; à direita,
+> a explicação do que está acontecendo e os últimos incidentes. A lista está
+> vazia porque ainda não aconteceu nada.
 
-À direita, os sete testes com o resultado esperado escrito embaixo de cada um.
+Em cima do mapa estão os oito testes. Ao escolher um, o resultado esperado
+aparece à direita antes de os eventos chegarem.
 Diga que **o resultado esperado está escrito antes de o teste rodar** — não é
 uma tela que se ajusta ao que aconteceu.
 
-### 0:30 — Dispare o alto volume primeiro `[3]`
+### 0:30 — Dispare o alto volume primeiro `[8]`
 
-Esta é a jogada mais importante do roteiro. O teste 3 manda **200 requisições
+Esta é a jogada mais importante do roteiro. O teste 8 manda **200 requisições
 reais**, e a fila as entrega para a análise **uma por segundo** — são uns três
 minutos. Se você deixar para o fim, vai ficar esperando em silêncio.
 
@@ -103,15 +114,15 @@ Dispare agora e explique por que demora:
 
 E siga para o próximo teste enquanto ele cozinha no fundo.
 
-### 1:00 — Tráfego normal `[1]`
+### 1:00 — Tráfego normal `[2]`
 
 Vinte eventos comuns, de origens que o sistema conhece. **Nada acontece.**
 
-> Vinte acessos legítimos, e a tabela continua vazia. Um detector que acusa
+> Vinte acessos legítimos, e a lista continua vazia. Um detector que acusa
 > tudo não serve para nada. A primeira coisa que um sistema destes tem de
 > provar é que fica quieto.
 
-### 2:00 — Força bruta `[2]`
+### 2:00 — Força bruta `[3]`
 
 Dez senhas erradas da mesma origem, no mesmo minuto. Em poucos segundos
 aparece a linha. Fique olhando para ela e narre a escalada:
@@ -129,12 +140,12 @@ Clique na linha para abrir o detalhe. Mostre o campo `alerta`:
 
 ### 3:30 — O alto volume aparece
 
-A essa altura a contagem do teste 3 cruzou os limiares. Volte a ele:
+A essa altura a contagem do alto volume cruzou os limiares. Volte a ele:
 
 > Ali está o alto volume: duzentas requisições de uma origem só em um minuto.
 > Chegou sozinho enquanto a gente conversava.
 
-### 4:30 — Acesso suspeito `[7]`
+### 4:30 — Acesso suspeito `[5]`
 
 Um evento só, e é o mais rápido de todos.
 
@@ -142,13 +153,13 @@ Um evento só, e é o mais rápido de todos.
 > conhece. Um único evento, e já é médio — aqui não é a quantidade que conta,
 > é o que o evento é.
 
-### 5:00 — A tela de login: conta comprometida, ao vivo `[6]`
+### 5:00 — A tela de login: conta comprometida, ao vivo `[1]`
 
 Aqui o roteiro sai do gerador. Até agora todo evento tinha uma origem
-inventada por quem mandou. Agora não: a tela de login no alto da coluna da
-direita é uma aplicação separada, com Lambda e tabela próprias, e cada
-tentativa feita nela manda um evento ao detector com o endereço real de quem
-clicou, informado pelo API Gateway.
+inventada por quem mandou. Agora não: a tela de login, que a tecla `1` abre na
+coluna da direita, é uma aplicação separada, com Lambda e tabela próprias, e
+cada tentativa feita nela manda um evento ao detector com o endereço de quem
+chamou, informado pelo API Gateway.
 
 Faça na frente da turma, e vá narrando:
 
@@ -162,18 +173,19 @@ Faça na frente da turma, e vá narrando:
 2. Entre com o mesmo usuário e a senha **errada**, seis vezes, rápido.
 
 > Na terceira errada nasce o incidente baixo. Na quinta ele sobe para médio e
-> sai o alerta. E repare na origem: não é um IP que eu escolhi, é o meu.
+> sai o alerta. E repare na origem: não é um IP que eu escolhi, é o que o API
+> Gateway enxergou. Como tudo roda no Docker, aparece um endereço interno.
 
 3. Entre com a senha **certa**.
 
 > E agora o alto: seis senhas erradas e depois um login **aceito**. Cada coisa
 > dessas isoladamente não diz muito; a sequência diz. É sempre alto.
 
-Se a digitação atrapalhar, a tecla `[6]` faz o mesmo caminho pelo gerador, em
-sete eventos de uma vez. Use como rede de segurança, não como primeira opção:
+Se a digitação atrapalhar, a tecla `[4]` faz o mesmo caminho com eventos
+prontos, sete de uma vez. Use como rede de segurança, não como primeira opção:
 o login à mão é o que convence.
 
-### 6:00 — Falha na análise `[4]`
+### 6:00 — Falha na análise `[7]`
 
 O teste mais interessante para um professor de computação em nuvem, porque
 mostra o que acontece quando dá errado.
@@ -191,7 +203,7 @@ docker exec cybersentinel-localstack bash -c "aws --endpoint-url=http://localhos
 
 De `0` ele vai para `1`. É uma imagem forte: o erro tem para onde ir.
 
-### 7:00 — Repetição `[5]`
+### 7:00 — Repetição `[6]`
 
 > O mesmo evento, com o mesmo identificador, mandado duas vezes — como
 > aconteceria se a rede engasgasse e o cliente reenviasse. Um registro só, um
@@ -256,7 +268,8 @@ o console aberto na segunda janela:
 
 Aí é `falha 3` e esperar — o próprio console imprime o incidente quando a
 análise responde, e `alvo 203.0.113.99` troca o IP para o que o professor
-escolher. Os comandos `1` a `7` são os mesmos testes das teclas do painel.
+escolher. Os comandos `1` a `7` do console são os testes do plano (a
+numeração não é a das teclas do painel).
 
 Melhor ainda: ofereça a **tela de login**.
 
@@ -307,7 +320,7 @@ não vier, quase sempre é uma destas três:
 
 1. a fila ainda está entregando o alto volume (uma mensagem por segundo);
 2. os eventos caíram em dois minutos diferentes, por causa da virada;
-3. o teste era o `1`, o tráfego normal — que **não gera incidente mesmo**.
+3. o teste era o `2`, o tráfego normal — que **não gera incidente mesmo**.
 
 **Travou tudo.** Tenha o `docs/painel.gif` aberto numa aba. Não é o ideal, mas
 é melhor do que ficar em silêncio, e é honesto: diga que é uma gravação da
@@ -329,12 +342,12 @@ Ele imprime um quadro com os seis testes, o esperado e o resultado.
 | Quando | O quê | Tecla |
 |---|---|---|
 | antes | `docker compose up -d`, aquecer, `tests\limpar.py` | |
-| 0:30 | alto volume (deixe cozinhando) | `3` |
-| 1:00 | tráfego normal — nada acontece | `1` |
-| 2:00 | força bruta — baixo, médio, alto na mesma linha | `2` |
+| 0:30 | alto volume (deixe cozinhando) | `8` |
+| 1:00 | tráfego normal — nada acontece | `2` |
+| 2:00 | força bruta — baixo, médio, alto na mesma linha | `3` |
 | 3:30 | o alto volume aparece sozinho | |
-| 4:30 | acesso suspeito | `7` |
-| 5:00 | **tela de login ao vivo** → conta comprometida (rede: `6`) | |
-| 6:00 | falha na análise → fila de erros | `4` |
-| 7:00 | repetição — um registro só | `5` |
+| 4:30 | acesso suspeito | `5` |
+| 5:00 | **tela de login ao vivo** → conta comprometida (rede: `4`) | `1` |
+| 6:00 | falha na análise → fila de erros | `7` |
+| 7:00 | repetição — um registro só | `6` |
 | 8:00 | mostrar DynamoDB, S3 e os relatórios | |

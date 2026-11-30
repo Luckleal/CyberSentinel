@@ -1,0 +1,57 @@
+/* Só o que é da apresentação; o desenho dos slides está em slides/deck.css.
+   Todas as classes e ids daqui começam com ap- para não colidir com ele. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; }
+
+#ap-palco { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; cursor: pointer; }
+#ap-slide { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
+#ap-slide > section { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+#ap-slide aside { display: none; }
+
+x-shape { display: block; }
+/* a borda do x-connector só diz a espessura e o traço da seta; não é borda */
+x-connector { display: block; border: 0 !important; }
+x-connector:not([x1]) { position: relative; flex: none; height: 24px; }
+.ap-fio { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+
+#ap-aovivo { position: absolute; left: 128px; bottom: 40px; display: flex; gap: 16px; }
+#ap-aovivo button { display: flex; align-items: center; gap: 14px; padding: 16px 28px; border: 2px solid #111214; border-radius: 6px;
+  background: #F5C400; color: #111214; font: 700 28px 'DM Sans', Arial, sans-serif; cursor: pointer; }
+#ap-aovivo button::before { content: ""; width: 0; height: 0; border-left: 18px solid currentColor;
+  border-top: 11px solid transparent; border-bottom: 11px solid transparent; }
+#ap-aovivo kbd { padding: 3px 12px; border-radius: 4px; background: #111214; color: #F5C400;
+  font: 600 22px 'JetBrains Mono', 'Courier New', monospace; }
+#ap-aovivo span { align-self: center; color: #111214; font: 600 24px 'JetBrains Mono', 'Courier New', monospace; }
+#ap-palco.ap-escuro #ap-aovivo span { color: #ECE9E1; }
+#ap-aovivo button:hover, #ap-aovivo button:focus-visible { background: #111214; color: #F5C400; border-color: #F5C400; outline: none; }
+#ap-aovivo button.ap-feito:not(:hover):not(:focus-visible) { background: transparent; color: #111214; }
+/* nos slides escuros o botão já feito precisa de texto claro */
+#ap-palco.ap-escuro #ap-aovivo button.ap-feito:not(:hover):not(:focus-visible) { color: #ECE9E1; border-color: #ECE9E1; }
+
+/* o simulador cresce por cima do slide, e some do mesmo jeito */
+#ap-simulador { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; visibility: hidden; opacity: 0; scale: .94;
+  transition: opacity .3s ease, scale .45s cubic-bezier(.2,.7,.2,1), visibility 0s linear .45s; }
+body.ap-ao-vivo #ap-simulador { visibility: visible; opacity: 1; scale: 1;
+  transition: opacity .35s ease, scale .5s cubic-bezier(.2,.7,.2,1), visibility 0s; }
+body.ap-ao-vivo #ap-palco { visibility: hidden; transition: visibility 0s linear .5s; }
+
+#ap-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; pointer-events: none; }
+#ap-barra i { display: block; width: 0; height: 100%; background: #F5C400; transition: width .5s cubic-bezier(.2,.7,.2,1); }
+#ap-palco.ap-amarelo #ap-barra i { background: #111214; }
+
+/* o evento que percorre o diagrama da arquitetura */
+.ap-evento { position: absolute; left: 0; top: 59px; width: 22px; height: 22px; box-sizing: border-box; border: 3px solid #111214;
+  border-radius: 50%; background: #F5C400; opacity: 0; }
+
+#ap-menu { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; overflow: auto;
+  background: rgba(17, 18, 20, .96); cursor: pointer; }
+#ap-menu[hidden] { display: none; }
+#ap-menu ol { list-style: none; margin: 0; padding: 2vh 4vw; width: 100%; max-width: 1200px; columns: 2; column-gap: 3vw; }
+#ap-menu li { break-inside: avoid; }
+#ap-menu button { display: flex; align-items: baseline; gap: 1.2vw; width: 100%; padding: 1.4vh 1vw; border: 0; border-radius: 6px;
+  background: transparent; color: #ECE9E1; text-align: left; font: 700 clamp(15px, 2.6vh, 28px) 'DM Sans', Arial, sans-serif; cursor: pointer; }
+#ap-menu small { width: 2.2em; font: 600 .75em 'JetBrains Mono', 'Courier New', monospace; color: #9A988F; }
+#ap-menu span { flex: 1; }
+#ap-menu em { font: normal 400 .72em 'JetBrains Mono', 'Courier New', monospace; color: #9A988F; }
+#ap-menu button:hover, #ap-menu button:focus-visible { background: #F5C400; color: #111214; outline: none; }
+#ap-menu button:hover :is(small, em), #ap-menu button:focus-visible :is(small, em) { color: #111214; }
+#ap-menu button.ap-atual:not(:hover):not(:focus-visible) { background: #1C1E22; color: #F5C400; }

@@ -100,6 +100,14 @@ picos (**elasticidade**). Esses conceitos aparecem nomeados na seção 8.
 Tudo roda na AWS emulada pelo LocalStack, em `localhost:4566` — uma porta só
 para todos os serviços.
 
+O desenho acima é o caminho dos dados. À parte dele, o painel **observa** o
+sistema para animar o mapa na tela: lê os registros das Lambdas (CloudWatch
+Logs), o tamanho das filas, a lista de arquivos do S3 e as tabelas. Essas
+leituras passam pelo Nginx do painel (`/aws/`), que só deixa passar essas
+quatro operações. O painel não grava nada por esse caminho e não decide risco:
+é um recurso de demonstração, que numa AWS de verdade seria feito com
+credenciais próprias, só de leitura.
+
 ### 2.2 O caminho de um evento
 
 | # | Etapa | Quem faz | O que acontece |
@@ -284,8 +292,8 @@ O campo `vigiado` diz se o evento chegou a ser entregue ao CyberSentinel. É
 normalmente.
 
 A `origem` que vai no evento é o `sourceIp` que o próprio API Gateway informa:
-o endereço real de quem mandou a requisição, não um valor escolhido pelo
-cliente. É a diferença entre esta rota e o gerador de tráfego, onde a origem
+o endereço de quem mandou a requisição, não um valor escolhido pelo
+cliente (rodando no Docker, é um endereço da rede interna, do tipo `172.x`). É a diferença entre esta rota e o gerador de tráfego, onde a origem
 é inventada.
 
 As rotas também aceitam `OPTIONS` e devolvem os cabeçalhos de CORS: o
@@ -509,7 +517,7 @@ que é responsabilidade de quem desenvolve.
 | Contêiner | Imagem | Porta | Papel |
 |-----------|--------|-------|-------|
 | `cybersentinel-localstack` | `localstack/localstack:3` | 4566 | a AWS emulada |
-| `cybersentinel-painel` | `nginx:alpine` | 8080 | serve o painel |
+| `cybersentinel-painel` | `nginx:alpine` | 8080 | serve o painel e repassa as leituras `/aws/` |
 
 * `SERVICES` liga só os serviços que o projeto usa.
 * O socket do Docker é montado porque cada Lambda roda no seu próprio

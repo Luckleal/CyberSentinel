@@ -291,7 +291,9 @@ def main(argv=None):
     print("abrindo o painel em %s..." % os.path.basename(navegador))
     perfil_navegador = tempfile.mkdtemp(prefix="cybersentinel-navegador-")
     abrir_navegador(navegador, a.porta, perfil_navegador)
-    aba = abrir_aba(a.porta, a.painel, a.largura, a.altura)
+    # ?auto=0: o painel abre parado, para a gravação ter só o roteiro abaixo.
+    separador = "&" if "?" in a.painel else "?"
+    aba = abrir_aba(a.porta, a.painel + separador + "auto=0", a.largura, a.altura)
     time.sleep(4)  # deixa a primeira leitura da API terminar
 
     # Um só horário para a gravação inteira: assim os perfis caem todos na

@@ -1,0 +1,5 @@
+# Os scripts de init rodam dentro do contêiner Linux: precisam de LF,
+# mesmo em um Windows com core.autocrlf ligado.
+*.sh text eol=lf
+.env text eol=lf
+*.conf text eol=lf
