@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 620" width="1000" height="620" role="img" aria-labelledby="t d" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="t">Arquitetura do CyberSentinel</title>
+<desc id="d">O painel e a tela de login mandam eventos ao API Gateway. A Lambda de ingestão guarda no S3 e enfileira na SQS. A Lambda de análise conta no DynamoDB, decide o risco e publica no SNS, que avisa a fila de alertas e a Lambda notificadora. Mensagens que falham três vezes vão para a fila de erros. A Lambda de consulta devolve os incidentes ao painel.</desc>
+<defs>
+<marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9198a1"/></marker>
+<marker id="v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#f85149"/></marker>
+<marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d29922"/></marker>
+</defs>
+<rect width="1000" height="620" rx="16" fill="#0d1117"/>
+<rect x="196" y="22" width="786" height="576" rx="16" fill="#161b22" stroke="#30363d" stroke-width="2"/>
+<text x="218" y="50" font-size="13" font-weight="700" fill="#9198a1">LOCALSTACK · localhost:4566</text>
+<rect x="20" y="110" width="140" height="92" rx="12" fill="#0d1117" stroke="#4493f8" stroke-width="2"/>
+<text x="90.0" y="141.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">Painel</text>
+<text x="90.0" y="160.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">Nginx</text>
+<text x="90.0" y="177.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">:8080</text>
+<rect x="220" y="110" width="140" height="92" rx="12" fill="#0d1117" stroke="#4493f8" stroke-width="2"/>
+<text x="290.0" y="141.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">API Gateway</text>
+<text x="290.0" y="160.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">REST</text>
+<text x="290.0" y="177.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">cyber01 / prod</text>
+<rect x="415" y="110" width="140" height="92" rx="12" fill="#0d1117" stroke="#4493f8" stroke-width="2"/>
+<text x="485.0" y="141.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">Lambda</text>
+<text x="485.0" y="160.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">ingestao</text>
+<text x="485.0" y="177.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">responde 202</text>
+<rect x="610" y="110" width="150" height="92" rx="12" fill="#0d1117" stroke="#4493f8" stroke-width="2"/>
+<text x="685.0" y="141.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">SQS</text>
+<text x="685.0" y="160.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">fila-eventos</text>
+<text x="685.0" y="177.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">segura os eventos</text>
+<rect x="815" y="110" width="145" height="92" rx="12" fill="#0d1117" stroke="#4493f8" stroke-width="2"/>
+<text x="887.5" y="141.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">Lambda</text>
+<text x="887.5" y="160.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">analise</text>
+<text x="887.5" y="177.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">decide o risco</text>
+<rect x="220" y="275" width="140" height="92" rx="12" fill="#0d1117" stroke="#d29922" stroke-width="2"/>
+<text x="290.0" y="306.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">Lambda</text>
+<text x="290.0" y="325.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">login</text>
+<text x="290.0" y="342.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">aplicação vigiada</text>
+<rect x="415" y="275" width="140" height="92" rx="12" fill="#0d1117" stroke="#3fb950" stroke-width="2"/>
+<text x="485.0" y="306.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">S3</text>
+<text x="485.0" y="325.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">eventos e</text>
+<text x="485.0" y="342.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">relatórios</text>
+<rect x="610" y="275" width="150" height="92" rx="12" fill="#0d1117" stroke="#f85149" stroke-width="2"/>
+<text x="685.0" y="306.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">SQS (DLQ)</text>
+<text x="685.0" y="325.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">fila-erros</text>
+<text x="685.0" y="342.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">após 3 falhas</text>
+<rect x="815" y="275" width="145" height="92" rx="12" fill="#0d1117" stroke="#4493f8" stroke-width="2"/>
+<text x="887.5" y="306.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">SNS</text>
+<text x="887.5" y="325.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">alertas</text>
+<text x="887.5" y="342.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">publica o aviso</text>
+<rect x="220" y="480" width="140" height="92" rx="12" fill="#0d1117" stroke="#4493f8" stroke-width="2"/>
+<text x="290.0" y="511.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">Lambda</text>
+<text x="290.0" y="530.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">consulta</text>
+<text x="290.0" y="547.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">lista incidentes</text>
+<rect x="415" y="480" width="230" height="92" rx="12" fill="#0d1117" stroke="#3fb950" stroke-width="2"/>
+<text x="530.0" y="511.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">DynamoDB</text>
+<text x="530.0" y="530.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">Incidentes · Contadores</text>
+<text x="530.0" y="547.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">EventosProcessados · Usuarios</text>
+<rect x="670" y="480" width="140" height="92" rx="12" fill="#0d1117" stroke="#4493f8" stroke-width="2"/>
+<text x="740.0" y="511.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">Lambda</text>
+<text x="740.0" y="530.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">notificador</text>
+<text x="740.0" y="547.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">salva o relatório</text>
+<rect x="830" y="480" width="130" height="92" rx="12" fill="#0d1117" stroke="#4493f8" stroke-width="2"/>
+<text x="895.0" y="511.0" font-size="15" font-weight="800" fill="#e6edf3" text-anchor="middle">SQS</text>
+<text x="895.0" y="530.0" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace">fila-alertas</text>
+<text x="895.0" y="547.0" font-size="12" font-weight="400" fill="#9198a1" text-anchor="middle">cópia do aviso</text>
+<path d="M160,156 H217" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M360,156 H412" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M555,156 H607" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M760,156 H812" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M485,202 V272" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M685,202 V272" fill="none" stroke="#f85149" stroke-width="2" marker-end="url(#v)" stroke-dasharray="6 5"/>
+<path d="M887,202 V272" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M815,185 H788 V432 H590 V477" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M860,367 V455 H740 V477" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M910,367 V477" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M700,480 V450 H520 V370" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M255,202 V272" fill="none" stroke="#d29922" stroke-width="2" marker-end="url(#y)"/>
+<path d="M325,275 V205" fill="none" stroke="#d29922" stroke-width="2" marker-end="url(#y)"/>
+<text x="332" y="244" font-size="11" font-weight="400" fill="#d29922">evento</text>
+<path d="M360,345 H388 V455 H450 V477" fill="none" stroke="#d29922" stroke-width="2" marker-end="url(#y)"/>
+<path d="M230,202 V232 H208 V526 H217" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<path d="M360,526 H412" fill="none" stroke="#9198a1" stroke-width="2" marker-end="url(#c)"/>
+<text x="90" y="232" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle">eventos e</text>
+<text x="90" y="248" font-size="11" font-weight="400" fill="#9198a1" text-anchor="middle">consultas</text>
+</svg>

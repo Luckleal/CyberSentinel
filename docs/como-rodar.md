@@ -96,7 +96,7 @@ só para de mostrar os registros.
 Na API há quatro rotas. Duas são o detector — `POST /events`, por onde os
 eventos entram, e `GET /incidents`, que o painel lê. As outras duas,
 `POST /register` e `POST /login`, são da **aplicação vigiada**: a tela de login
-que fica no alto da coluna direita do painel. Ela não é o CyberSentinel; é um
+que o painel mostra no teste **Login real**. Ela não é o CyberSentinel; é um
 cliente dele, como qualquer outro sistema que quisesse ser vigiado.
 
 Vale entender uma escolha aqui: **não existe volume de dados**. No LocalStack
@@ -259,12 +259,19 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:4566/restapis/cyber01/prod
 
 ### b) Pelo painel
 
-<http://localhost:8080> tem um botão para cada teste do plano, com o resultado
-esperado escrito no próprio botão — ou as teclas `1` a `7`, que fazem o mesmo.
-É o caminho da apresentação: clica, e a tabela se preenche sozinha.
+<http://localhost:8080> abre no modo **automático**: os oito testes rodam em
+sequência, sozinhos, e o mapa mostra o caminho de cada evento. Barra de espaço
+pausa, seta para a direita pula e as teclas `1` a `8` saltam para um teste.
+
+A tecla `M` passa para o modo **manual** (nada roda sem você pedir), `P` liga o
+**passo a passo** (avança com a barra de espaço), `A` volta ao automático e `L`
+liga a câmera lenta. Para abrir já parado, use
+<http://localhost:8080/?auto=0>.
 
 O painel monta os eventos no navegador e manda pela API, igual ao curl. Veja
-em `painel/app.js` se quiser conferir.
+em `painel/js/cenarios.js` se quiser conferir. Para animar o mapa ele ainda lê
+os registros das Lambdas, as filas, o S3 e as tabelas, pelo endereço `/aws/`
+do próprio painel (veja `painel-nginx/default.conf`).
 
 ### c) Pelo gerador de tráfego
 
@@ -315,7 +322,7 @@ só — é a escalada inteira do slide 11 em três linhas.
 
 | Comando | O que faz |
 |---|---|
-| `1` … `7` | os sete testes do plano, iguais às teclas do painel |
+| `1` … `7` | os sete testes do plano (a numeração é a do console) |
 | `falha [n]` | n senhas erradas no alvo (padrão 1) |
 | `ok [n]`, `req [n]`, `admin` | login aceito, requisição, acesso a `/admin` |
 | `evento TIPO [IP] [chave=valor …]` | um evento montado campo por campo |
@@ -347,10 +354,11 @@ endereço, `--sem-cor` tira as cores.
 ### e) Pela tela de login
 
 Os quatro caminhos acima inventam a origem do evento: quem manda escolhe o IP
-que quer. Este não. No alto da coluna da direita do painel há um cartão de
-login — uma aplicação de verdade, com Lambda e tabela próprias — e cada
-tentativa feita ali vira um evento cuja origem é o endereço real de quem
-clicou, informado pelo API Gateway.
+que quer. Este não. No painel, o teste **Login real** (tecla `1`) abre uma
+tela de login na coluna da direita — uma aplicação de verdade, com Lambda e
+tabela próprias — e cada tentativa feita ali vira um evento cuja origem é o
+endereço de quem chamou, informado pelo API Gateway (rodando no Docker, é um
+endereço da rede interna, do tipo `172.x`).
 
 1. Escreva um usuário (3 letras ou mais) e uma senha (4 ou mais) e clique em
    **cadastrar**. A resposta é `201`; o mesmo nome de novo dá `409`.
@@ -389,9 +397,9 @@ escolhas está em [`arquitetura.md`](arquitetura.md), seções 2.5 e 4.5.
 
 ### Pelo painel
 
-A tabela mostra um incidente por linha. Clicar numa linha abre o detalhe. A
-faixa acima da tabela mostra os últimos 30 minutos, um bloco por minuto,
-pintado pelo pior nível daquele minuto.
+A lista à direita mostra os quatro incidentes mais recentes: nível, regra e
+origem. Clicar numa linha abre o detalhe. Clicar num número do topo mostra
+todos os daquele nível.
 
 ### Pela API
 
@@ -430,6 +438,28 @@ docker compose logs localstack | Select-String "analise:"
 
 ---
 
+## Apresentar o projeto
+
+Os slides ficam junto do simulador, em
+<http://localhost:8080/apresentacao.html>.
+
+| Tecla | O que faz |
+|---|---|
+| setas, espaço ou clique | passa os slides |
+| `Enter` | no slide dos testes, abre o sistema ao vivo (no Login real); os outros testes são escolhidos lá |
+| `1` a `8` | roda qualquer teste no simulador |
+| `V` | abre o simulador sem rodar nada |
+| `S` ou `Esc` | volta ao mesmo slide |
+| `M` | menu com todos os slides e quem apresenta cada um |
+| `F` | tela cheia |
+
+Os slides entram animados, na ordem em que se explicam; com `?semanim` no
+endereço eles entram parados.
+
+O teste continua rodando quando se volta ao slide. Os slides são os arquivos
+de `painel/slides/`; as fontes vêm do Google Fonts, então sem internet o texto
+sai em Arial.
+
 ## 8. O plano de testes automatizado
 
 ```powershell
@@ -438,6 +468,9 @@ docker compose logs localstack | Select-String "analise:"
 
 Roda os cinco testes do slide 15, mais um sexto da regra de conta
 comprometida, e confere cada resultado no DynamoDB, no SQS e no S3.
+
+> **Pare o painel.** No modo automático ele envia eventos o tempo todo. Antes
+> de rodar o plano, feche a aba ou passe para o manual (tecla `M`).
 
 > **Limpe antes.** Se você já brincou com o painel ou com o gerador, pode
 > haver centenas de eventos ainda na fila — e, a uma mensagem por segundo,
@@ -486,7 +519,8 @@ Vale saber, porque é o tipo de pergunta que a banca faz:
 
 ## 9. Limpar o quadro e gravar o painel
 
-Antes de demonstrar, para começar com a tela em branco:
+Antes de demonstrar, para começar com a tela em branco (com o painel fechado
+ou no modo manual):
 
 ```powershell
 .\.venv\Scripts\python.exe tests\limpar.py
@@ -535,7 +569,8 @@ docker compose restart localstack
 ```
 
 Depois de mexer no painel (`painel/`), basta recarregar a página — o Nginx
-serve a pasta direto, não há build.
+serve a pasta direto, não há build. Se mudar `painel-nginx/` ou o
+`docker-compose.yml`, recrie o contêiner com `docker compose up -d`.
 
 Para derrubar tudo:
 
@@ -554,6 +589,9 @@ Abra ele e espere *Engine running*.
 Veja `docker compose logs -f localstack` e espere o `CyberSentinel pronto.`.
 Se já passou disso e continua vermelho, confira o endereço no rodapé do
 painel; ele é editável.
+
+**Os incidentes atualizam, mas o mapa não se mexe** — o contêiner do painel é
+anterior ao repasse `/aws/`. Rode `docker compose up -d` para recriá-lo.
 
 **Mandei eventos e não aparece nada** — três causas, nesta ordem de
 probabilidade:

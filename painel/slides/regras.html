@@ -1,0 +1,14 @@
+<section id="regras" class="ink">
+<p class="loc">Detecção</p>
+<h2>Como o sistema decide o risco</h2>
+<div style="display:flex; flex-direction:column; gap:12px; flex:1; margin-top:24px">
+<div style="display:grid; grid-template-columns:420px 1fr 200px 200px; column-gap:32px; align-items:center; padding:0 36px 4px"><p class="mu">Regra</p><p class="mu">O que contamos (mesma origem, em 1 minuto)</p><p class="tg md" style="justify-self:center; width:160px">Médio</p><p class="tg hi" style="justify-self:center; width:160px">Alto</p></div>
+<div class="card" style="display:grid; grid-template-columns:420px 1fr 200px 200px; column-gap:32px; align-items:center; padding:0 36px; flex:1"><h3 style="font-size:42px">Força bruta</h3><p class="t" style="font-size:30px">Senhas erradas</p><p class="big" style="font-size:64px; letter-spacing:-2px; text-align:center; color:#ECE9E1">5</p><p class="big" style="font-size:64px; letter-spacing:-2px; text-align:center; color:#ECE9E1">10</p></div>
+<div class="card" style="display:grid; grid-template-columns:420px 1fr 200px 200px; column-gap:32px; align-items:center; padding:0 36px; flex:1"><h3 style="font-size:42px">Alto volume</h3><p class="t" style="font-size:30px">Requisições</p><p class="big" style="font-size:64px; letter-spacing:-2px; text-align:center; color:#ECE9E1">100</p><p class="big" style="font-size:64px; letter-spacing:-2px; text-align:center; color:#ECE9E1">200</p></div>
+<div class="card" style="display:grid; grid-template-columns:420px 1fr 200px 200px; column-gap:32px; align-items:center; padding:0 36px; flex:1"><h3 style="font-size:42px">Conta comprometida</h3><p class="t" style="font-size:30px">Login certo depois de 5 senhas erradas</p><p class="mu" style="text-align:center">·</p><p class="big" style="font-size:36px; letter-spacing:0px; text-align:center; color:#ECE9E1">sempre</p></div>
+<div class="card" style="display:grid; grid-template-columns:420px 1fr 200px 200px; column-gap:32px; align-items:center; padding:0 36px; flex:1"><h3 style="font-size:42px">Acesso suspeito</h3><p class="t" style="font-size:30px">Rota de admin, origem desconhecida</p><p class="big" style="font-size:36px; letter-spacing:0px; text-align:center; color:#ECE9E1">sempre</p><p class="mu" style="text-align:center">·</p></div>
+</div>
+<p class="note" style="background:#F5C400; color:#111214">Médio e alto geram alerta. Com 3 ou 4 senhas erradas o risco é baixo: só fica registrado.</p>
+<p class="pg">07</p>
+<aside>As regras contam por origem, dentro de 1 minuto. Exemplo: 5 senhas erradas é risco médio; 10 é risco alto. Médio e alto geram alerta. Na conta comprometida, também vale o minuto anterior, porque os erros podem cruzar a virada do minuto.</aside>
+</section>
