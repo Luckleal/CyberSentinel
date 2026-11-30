@@ -77,8 +77,8 @@ Tipos de evento aceitos: `login_falho`, `login_ok`, `requisicao`,
 
 ## Testar
 
-Três caminhos, todos passando pela mesma API — nenhum escreve direto na fila
-ou na tabela.
+Quatro caminhos, todos passando pela mesma API — nenhum escreve direto na
+fila ou na tabela.
 
 ### 1. Pelo painel
 
@@ -89,21 +89,29 @@ sozinha. Clicar numa linha abre o detalhe do incidente, e a faixa acima da
 tabela mostra os últimos 30 minutos, um bloco por minuto, pintado pelo pior
 nível daquele minuto.
 
-### 2. Limpando o quadro antes de mostrar
+### 2. Pelo console
 
 ```powershell
-.\.venv\Scripts\python.exe tests\limpar.py
+.\.venv\Scripts\python.exe tests\console.py
 ```
 
-Esvazia as filas e apaga as três tabelas sem derrubar o ambiente, para a
-demonstração começar com a tela em branco. Para gravar um GIF do painel
-recebendo os eventos — foi assim que o de cima foi feito:
+Um prompt que manda os eventos e **espera a análise responder**, imprimindo o
+incidente assim que ele aparece:
 
-```powershell
-.\.venv\Scripts\python.exe tests\gravar.py
+```
+cyber> falha 10
+10 × login_falho de 203.0.113.7
+  10 evento(s) aceito(s) pela API  203.0.113.7 · minuto 30/11 01:11
+ + baixo 203.0.113.7  força bruta   3 senhas erradas em um minuto     4  —
+ ^ medio 203.0.113.7  força bruta   5 senhas erradas em um minuto     6  alerta
+ ^ alto  203.0.113.7  força bruta   10 senhas erradas em um minuto   10  alerta
 ```
 
-Precisa do Edge ou do Chrome instalado e do `ffmpeg` no PATH.
+`+` é um incidente que nasceu, `^` é o mesmo incidente subindo de nível.
+`1` a `7` disparam os testes do plano, `evento` monta um evento campo por
+campo, `incidentes` e `ver` leem o resultado, `filas` e `limpar` cuidam do
+ambiente. `ajuda` lista tudo; a tabela completa está em
+[`docs/como-rodar.md`](docs/como-rodar.md#d-pelo-console).
 
 ### 3. Pelo gerador de tráfego
 
@@ -131,6 +139,26 @@ de a mensagem cair na fila de erros.
 .\.venv\Scripts\python.exe tests\run_tests.py --so 2 --so 5   # só dois deles
 .\.venv\Scripts\python.exe tests\run_tests.py --rapido        # teste 3 em lotes
 ```
+
+### 5. Limpando o quadro entre uma coisa e outra
+
+```powershell
+.\.venv\Scripts\python.exe tests\limpar.py
+```
+
+Esvazia as filas e apaga as três tabelas sem derrubar o ambiente, para a
+demonstração começar com a tela em branco. **Rode isto antes do plano de
+testes e antes de apresentar**: a fila entrega uma mensagem por segundo, e
+uma rodada de alto volume deixa centenas esperando atrás dela.
+
+Para gravar um GIF do painel recebendo os eventos — foi assim que o de cima
+foi feito:
+
+```powershell
+.\.venv\Scripts\python.exe tests\gravar.py
+```
+
+Precisa do Edge ou do Chrome instalado e do `ffmpeg` no PATH.
 
 O ambiente Python é só para os testes (o sistema em si roda dentro do
 LocalStack). Para criá-lo:
@@ -191,8 +219,11 @@ lambdas/
 painel/                   a tela (HTML, CSS e JS; servida pelo Nginx)
 tests/
   apoio.py                  montagem e envio de eventos, leitura do resultado
+  console.py                prompt para mandar eventos e ver a análise chegar
   gerador.py                gerador de tráfego pela linha de comando
   run_tests.py              o plano de testes do slide 15
+  limpar.py                 esvazia filas e tabelas sem derrubar o ambiente
+  gravar.py                 grava um GIF do painel recebendo os eventos
 docs/arquitetura.md       documento de definição e arquitetura
 ```
 

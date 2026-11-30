@@ -209,6 +209,17 @@ A resposta vem na hora: `recebidos: 1`, com o caminho do arquivo no S3. Repita
 o comando três vezes e o incidente **baixo** aparece no painel; mais duas e
 ele vira **médio**, com alerta.
 
+Se quiser algo mais confortável de digitar do que essa linha comprida, deixe
+o console aberto na segunda janela:
+
+```powershell
+.\.venv\Scripts\python.exe tests\console.py
+```
+
+Aí é `falha 3` e esperar — o próprio console imprime o incidente quando a
+análise responde, e `alvo 203.0.113.99` troca o IP para o que o professor
+escolher. Os comandos `1` a `7` são os mesmos testes das teclas do painel.
+
 Dois pontos para comentar aqui, porque são perguntas prováveis:
 
 * **Por que a resposta é 202 e não 200?** Porque a análise ainda não

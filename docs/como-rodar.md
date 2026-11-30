@@ -222,10 +222,11 @@ analisados. Não é lentidão do sistema — é isolamento por evento.
 
 ---
 
-## 6. Mandar eventos: os três caminhos
+## 6. Mandar eventos: os quatro caminhos
 
-Os três passam pela **mesma API**. Nenhum escreve direto na fila ou na tabela
-— se escrevesse, não estaria testando o sistema, estaria fingindo o resultado.
+Os quatro passam pela **mesma API**. Nenhum escreve direto na fila ou na
+tabela — se escrevesse, não estaria testando o sistema, estaria fingindo o
+resultado.
 
 ### a) Na mão, com curl
 
@@ -280,6 +281,62 @@ Perfis: `normal`, `forca-bruta`, `alto-volume`, `conta-comprometida`,
 
 Opções úteis: `--origem 203.0.113.7` fixa o IP, `--quantidade 50` muda quantos
 eventos, `--repetir`/`--intervalo` fazem rodadas seguidas.
+
+### d) Pelo console
+
+```powershell
+.\.venv\Scripts\python.exe tests\console.py
+```
+
+É um prompt que junta o mandar e o ler num lugar só: você digita, ele manda
+pela API e **fica olhando até a análise responder**, imprimindo o incidente
+assim que ele aparece. É o caminho mais direto para entender o sistema, e o
+melhor para pôr na frente de alguém que queira mexer.
+
+```
+cyber> falha 10
+10 × login_falho de 203.0.113.7
+  10 evento(s) aceito(s) pela API  203.0.113.7 · 10 requisições HTTP · minuto 30/11 01:11
+   nível origem          regra         o que aconteceu                     n  minuto      alerta
+ + baixo 203.0.113.7     força bruta   3 senhas erradas em um minuto       4  30/11 01:11  —
+ ^ medio 203.0.113.7     força bruta   5 senhas erradas em um minuto       6  30/11 01:11  alerta
+ ^ alto  203.0.113.7     força bruta   10 senhas erradas em um minuto     10  30/11 01:11  alerta
+```
+
+O `+` é um incidente que nasceu; o `^` é o **mesmo** incidente subindo de
+nível. Repare que o `baixo` não tem alerta e que os dois seguintes têm um
+só — é a escalada inteira do slide 11 em três linhas.
+
+| Comando | O que faz |
+|---|---|
+| `1` … `7` | os sete testes do plano, iguais às teclas do painel |
+| `falha [n]` | n senhas erradas no alvo (padrão 1) |
+| `ok [n]`, `req [n]`, `admin` | login aceito, requisição, acesso a `/admin` |
+| `evento TIPO [IP] [chave=valor …]` | um evento montado campo por campo |
+| `alvo [IP\|novo]` | mostra ou troca a origem dos comandos acima |
+| `incidentes [n]` · `ver N` | a lista e o detalhe de um incidente |
+| `acompanhar` | fica mostrando o que chega, até `Ctrl+C` |
+| `filas` · `limpar` · `status` | quanto há em cada fila, esvaziar, conferir o ambiente |
+| `plano` · `ajuda` · `sair` | |
+
+O **alvo** é a origem padrão, `203.0.113.7`, a mesma do painel. Como ela não
+muda, dois comandos seguidos no mesmo minuto somam no mesmo contador: é assim
+que se vê o nível subir na mão. `alvo novo` sorteia outro IP para começar do
+zero sem precisar limpar nada.
+
+Também roda um comando só, sem entrar no prompt — útil para colar num script:
+
+```powershell
+.\.venv\Scripts\python.exe tests\console.py 2
+```
+
+```powershell
+.\.venv\Scripts\python.exe tests\console.py falha 5
+```
+
+Opções: `--alvo 203.0.113.9` começa com outra origem, `--espera 60` dá mais
+tempo à análise antes de devolver o prompt, `--api` aponta para outro
+endereço, `--sem-cor` tira as cores.
 
 ---
 
